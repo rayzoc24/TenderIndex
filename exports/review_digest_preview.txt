@@ -1,0 +1,28 @@
+TenderIndex Review Digest — 01 Jan 2027
+================================================
+Published (PROD)     : 29
+Auto-Verified (Stg.) : 29
+Needs Review         : 9
+Quarantined          : 0
+
+Flagged rows needing human review:
+- TI-PSP-AP-007 | Chitravathi Pumped Storage Project (500 MW, NREDCAP / AP) (Chitravathi Basin) | 3.25 ₹ crore/MW | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Cost excludes IDC; confirm exact DPR price-level month from PDF.
+- TI-PMP-BOM-008 | BMC Bhandup Complex 2,000 MLD Clear Water Pumping Station (24 mwc) (Mumbai) | 0.51 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Confirm final Dec 2025 MCGM LoA (₹940 Cr est. vs ₹1,844.81 Cr evaluation) and 24 mwc TDH.
+- TI-WTR-BOM-002 | BMC MSDP-II Worli Sewage Treatment Plant (500 MLD) (Mumbai) | 12.52 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Multi-year O&M bundled inside headline DBO bid value; verify Capex vs O&M split.
+- TI-WTR-BOM-003 | BMC MSDP-II Dharavi Sewage Treatment Plant (418 MLD) (Mumbai) | 11.95 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Multi-year O&M bundled inside headline DBO bid value; verify Capex vs O&M split.
+- TI-WTR-BOM-004 | BMC MSDP-II Bandra Sewage Treatment Plant (360 MLD) (Mumbai) | 12.85 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Multi-year O&M bundled inside headline DBO bid value; verify Capex vs O&M split.
+- TI-WTR-BOM-005 | BMC MSDP-II Ghatkopar Sewage Treatment Plant (337 MLD) (Mumbai) | 8.16 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Multi-year O&M bundled inside headline DBO bid value; verify Capex vs O&M split.
+- TI-WTR-BOM-006 | BMC MSDP-II Bhandup Sewage Treatment Plant (215 MLD) (Mumbai) | 5.86 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Multi-year O&M bundled inside headline DBO bid value; verify Capex vs O&M split.
+- TI-WTR-BOM-007 | BMC MSDP-II Versova Sewage Treatment Plant (180 MLD) (Mumbai) | 9.60 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Multi-year O&M bundled inside headline DBO bid value; verify Capex vs O&M split.
+- TI-WTR-BOM-008 | BMC Bhandup Complex Water Treatment Plant (2,000 MLD DBO) (Mumbai) | 2.27 ₹ crore/MLD | Grade C
+  Reason: Grade C secondary source (needs primary LoA / DPR confirmation). Verify Welspun BSE/NSE filing or BMC LoA to confirm D&B Capex vs 15-yr O&M split.
+
+Open review portal: https://tenderindex.vercel.app/admin/review
