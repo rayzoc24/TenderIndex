@@ -1,9 +1,9 @@
 {
-  "promoted_at": "2027-01-01T18:06:44.826282+00:00",
+  "promoted_at": "2027-01-01T18:36:00.190166+00:00",
   "staging_db": "data\\infra_costs_staging.db",
   "prod_db": "data\\infra_costs.db",
   "mark_verified": true,
-  "promoted_count": 23,
+  "promoted_count": 29,
   "promoted_ids": [
     "TI-HYD-HP-012",
     "TI-HYD-HP-015",
@@ -23,14 +23,32 @@
     "TI-MET-PNQ-001",
     "TI-MET-PNQ-007",
     "TI-MET-THN-002",
+    "TI-PSP-AP-001",
+    "TI-PSP-KA-004",
+    "TI-PSP-MH-002",
+    "TI-PSP-MH-003",
+    "TI-PSP-MP-006",
+    "TI-PSP-OD-005",
     "TI-TUN-ARP-015",
     "TI-TUN-HP-014",
     "TI-TUN-JKL-012",
     "TI-TUN-UKD-013",
     "TI-WTR-MMR-001"
   ],
-  "skipped_count": 7,
+  "skipped_count": 9,
   "skipped": [
+    {
+      "project_id": "TI-PSP-AP-007",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-PMP-BOM-008",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
     {
       "project_id": "TI-WTR-BOM-002",
       "grade": "C",
