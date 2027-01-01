@@ -11,16 +11,16 @@ interface ProjectDossierDrawerProps {
 }
 
 const COMPONENT_COLORS: Record<string, string> = {
-  Civil: "#0F2942",
-  "E&M": "#1D4ED8",
-  Trackwork: "#3B82F6",
-  "S&T": "#60A5FA",
-  "Taxes/GST": "#64748B",
-  "Utility Shifting": "#94A3B8",
-  "Land Acquisition": "#D97706",
-  IDC: "#F59E0B",
-  "General Charges & Contingencies": "#475569",
-  Other: "#CBD5E1",
+  Civil: "#38BDF8",
+  "E&M": "#818CF8",
+  Trackwork: "#34D399",
+  "S&T": "#22D3EE",
+  "Taxes/GST": "#94A3B8",
+  "Utility Shifting": "#64748B",
+  "Land Acquisition": "#FBBF24",
+  IDC: "#F97316",
+  "General Charges & Contingencies": "#A78BFA",
+  Other: "#3B82F6",
 };
 
 const BASE_COST_LABELS: Record<string, string> = {
@@ -49,53 +49,53 @@ export function ProjectDossierDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Flat translucent backdrop (no blur/glassmorphism) */}
       <div
-        className="absolute inset-0 bg-[#0F172A]/35"
+        className="absolute inset-0 bg-black/65"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Right-side Dossier Panel */}
-      <aside className="relative z-10 w-full max-w-2xl bg-white border-l border-[#CBD5E1] h-full flex flex-col overflow-hidden">
+      <aside className="relative z-10 w-full sm:max-w-2xl bg-[#111827] border-l border-[#243044] h-full flex flex-col overflow-hidden text-[#F1F5F9]">
         {/* Header */}
-        <header className="px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8F9FA] flex items-start justify-between gap-4">
+        <header className="px-4 sm:px-6 py-4 border-b border-[#243044] bg-[#0B0F17] flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="font-mono-num text-xs font-semibold px-1.5 py-0.5 bg-[#0F172A] text-white">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <span className="font-mono-num text-xs font-semibold px-2 py-0.5 rounded bg-[#161F2E] text-[#38BDF8] border border-[#334155]">
                 {project.project_id}
               </span>
               <span
-                className={`font-mono-num text-xs font-semibold px-1.5 py-0.5 border ${
+                className={`font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded border ${
                   isAmber
-                    ? "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]"
-                    : "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
+                    ? "bg-[#78350F]/40 text-[#FCD34D] border-[#FBBF24]/40"
+                    : "bg-[#064E3B]/40 text-[#34D399] border-[#34D399]/40"
                 }`}
               >
                 Grade {project.reliability_grade} ·{" "}
                 {project.verified_by_reviewer === 1 ? "Verified" : "Unverified"}
               </span>
               <span
-                className={`font-mono-num text-[11px] font-semibold px-1.5 py-0.5 border ${
+                className={`font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded border ${
                   project.confidence_tier === "HUMAN_VERIFIED"
-                    ? "bg-[#0F172A] text-white border-[#0F172A]"
+                    ? "bg-[#34D399]/20 text-[#34D399] border-[#34D399]/40"
                     : project.confidence_tier === "AUTO_VERIFIED"
-                      ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
-                      : "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]"
+                      ? "bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/40"
+                      : project.confidence_tier === "NEEDS_REVIEW"
+                        ? "bg-[#78350F]/40 text-[#FCD34D] border-[#FBBF24]/40"
+                        : "bg-[#7F1D1D]/40 text-[#FCA5A5] border-[#F87171]/40"
                 }`}
               >
                 {project.confidence_tier}
               </span>
               {project.is_dummy === 1 && (
-                <span className="font-mono-num text-[11px] font-medium px-1.5 py-0.5 bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
+                <span className="font-mono-num text-[11px] font-medium px-2 py-0.5 rounded bg-[#78350F]/40 text-[#FCD34D] border border-[#FBBF24]/40">
                   SYNTHETIC / DUMMY
                 </span>
               )}
             </div>
-            <h2 className="text-base font-semibold text-[#0F172A] leading-snug">
+            <h2 className="text-base sm:text-lg font-semibold text-[#F1F5F9] leading-snug">
               {project.project_name}
             </h2>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#94A3B8] mt-1">
               {project.category} · {project.sub_category} · {project.city},{" "}
               {project.state} ({project.region})
             </p>
@@ -103,179 +103,191 @@ export function ProjectDossierDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[#475569]"
+            className="p-1.5 rounded border border-[#334155] bg-[#161F2E] hover:border-[#38BDF8] text-[#94A3B8] hover:text-[#F1F5F9] transition-colors shrink-0"
             aria-label="Close dossier"
           >
             <X className="w-4 h-4" />
           </button>
         </header>
 
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 text-xs">
-          {/* Cost Summary Grid (Fields 7-10 + Normalization) */}
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-6 text-xs">
+          {/* Cost Summary */}
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">
               Cost Summary & April 2026 Normalization (₹ Crore)
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E2E8F0] border border-[#E2E8F0]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
-                ["Original Est.", formatInrCr(project.original_est_cost_cr)],
-                ["Awarded Value", formatInrCr(project.awarded_value_cr)],
-                ["Revised Cost", formatInrCr(project.revised_cost_cr)],
+                ["Original Est.", formatInrCr(project.original_est_cost_cr), false],
+                ["Awarded Value", formatInrCr(project.awarded_value_cr), false],
+                ["Revised Cost", formatInrCr(project.revised_cost_cr), false],
                 [
                   "Actual Completion",
                   formatInrCr(project.actual_completion_cost_cr),
+                  false,
                 ],
-                ["Selected Base", formatInrCr(project.base_cost_cr)],
+                ["Selected Base", formatInrCr(project.base_cost_cr), false],
                 [
                   "Index / Period",
                   `${project.index_type} (${project.price_level_date})`,
+                  false,
                 ],
-                ["Escalation Factor", formatFactor(project.escalation_factor)],
+                ["Escalation Factor", formatFactor(project.escalation_factor), false],
                 [
                   project.is_dummy === 1
                     ? "Norm Jan 2027 (Dummy)"
                     : "Norm Apr 2026",
                   formatInrCr(project.normalized_jan2027_cost_cr),
+                  true,
                 ],
-              ].map(([label, val]) => (
-                <div key={label} className="bg-white px-2.5 py-2">
-                  <div className="text-[10px] uppercase tracking-wider text-[#475569]">
-                    {label}
+              ].map(([label, val, highlight]) => (
+                <div
+                  key={label as string}
+                  className={`rounded-md px-3 py-2.5 border ${
+                    highlight
+                      ? "bg-[#38BDF8]/10 border-[#38BDF8]/40"
+                      : "bg-[#0B0F17] border-[#243044]"
+                  }`}
+                >
+                  <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                    {label as string}
                   </div>
-                  <div className="mt-0.5 font-mono-num font-semibold text-[#0F172A]">
-                    {val}
+                  <div
+                    className={`mt-1 font-mono-num font-semibold text-sm ${
+                      highlight ? "text-[#38BDF8]" : "text-[#F1F5F9]"
+                    }`}
+                  >
+                    {val as string}
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[11px] text-[#475569]">
+            <p className="mt-2 text-[11px] text-[#94A3B8]">
               Base cost selected from{" "}
-              <span className="font-medium text-[#0F172A]">
+              <span className="font-medium text-[#F1F5F9]">
                 {BASE_COST_LABELS[project.base_cost_source] ??
                   project.base_cost_source}
               </span>{" "}
               · Original Index{" "}
-              <span className="font-mono-num">
+              <span className="font-mono-num text-[#E2E8F0]">
                 {formatNumber(project.original_index_value)}
               </span>{" "}
               → Anchor Index{" "}
-              <span className="font-mono-num">
+              <span className="font-mono-num text-[#38BDF8]">
                 {formatNumber(project.jan2027_index_value)}
               </span>
               {project.is_dummy === 1 ? " (2027-01 dummy)" : " (2026-04 WPI)"}
             </p>
           </section>
 
-          {/* Identification, Agencies & Timeline (Fields 1-6) */}
+          {/* Identification */}
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">
               Project Identification & Timeline
             </h3>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border border-[#E2E8F0] p-3 bg-[#F8F9FA]">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 rounded-md border border-[#243044] p-4 bg-[#0B0F17]">
               <div>
-                <dt className="text-[#475569]">Client Agency</dt>
-                <dd className="font-medium text-[#0F172A]">
+                <dt className="text-[#94A3B8]">Client Agency</dt>
+                <dd className="font-medium text-[#F1F5F9] mt-0.5">
                   {project.client_agency}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#475569]">Executing Agency</dt>
-                <dd className="font-medium text-[#0F172A]">
+                <dt className="text-[#94A3B8]">Executing Agency</dt>
+                <dd className="font-medium text-[#F1F5F9] mt-0.5">
                   {project.executing_agency}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#475569]">Stage / Timeline</dt>
-                <dd className="font-mono-num text-[#0F172A]">
-                  {project.project_stage} · Award{" "}
-                  {project.award_year ?? "—"} / Comp{" "}
-                  {project.completion_year ?? "—"}
+                <dt className="text-[#94A3B8]">Stage / Timeline</dt>
+                <dd className="font-mono-num text-[#F1F5F9] mt-0.5">
+                  {project.project_stage} · Award {project.award_year ?? "—"} /
+                  Comp {project.completion_year ?? "—"}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#475569]">Scope Type</dt>
-                <dd className="font-medium text-[#0F172A]">
+                <dt className="text-[#94A3B8]">Scope Type</dt>
+                <dd className="font-medium text-[#F1F5F9] mt-0.5">
                   {project.scope_type}
                 </dd>
               </div>
-              <div className="col-span-2">
-                <dt className="text-[#475569]">Project Description & Scope</dt>
-                <dd className="text-[#0F172A] mt-0.5 leading-relaxed">
+              <div className="sm:col-span-2 pt-2 border-t border-[#243044]">
+                <dt className="text-[#94A3B8]">Project Description & Scope</dt>
+                <dd className="text-[#E2E8F0] mt-1 leading-relaxed">
                   {project.project_description_scope}
                 </dd>
               </div>
             </dl>
           </section>
 
-          {/* Physical Quantities & Companion Metrics (Fields 11-12) */}
+          {/* Physical Quantities */}
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">
               Physical Quantities & Companion Metrics
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 border border-[#E2E8F0] p-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-md border border-[#243044] bg-[#0B0F17] p-4">
               <div>
-                <div className="text-[#475569]">Benchmark Unit</div>
-                <div className="font-mono-num font-semibold text-[#1D4ED8]">
+                <div className="text-[#94A3B8]">Benchmark Unit</div>
+                <div className="font-mono-num font-semibold text-[#38BDF8] mt-0.5">
                   {project.benchmark_unit}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569]">Primary Quantity</div>
-                <div className="font-mono-num text-[#0F172A]">
+                <div className="text-[#94A3B8]">Primary Quantity</div>
+                <div className="font-mono-num text-[#F1F5F9] mt-0.5">
                   {formatNumber(project.primary_quantity)}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569]">
+                <div className="text-[#94A3B8]">
                   Unit Cost ({project.is_dummy === 1 ? "Jan 2027" : "Apr 2026"})
                 </div>
-                <div className="font-mono-num font-semibold text-[#0F172A]">
+                <div className="font-mono-num font-semibold text-[#34D399] mt-0.5">
                   {formatInrCr(project.unit_cost_jan2027)}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569]">Route / Bore / Total km</div>
-                <div className="font-mono-num text-[#0F172A]">
+                <div className="text-[#94A3B8]">Route / Bore / Total km</div>
+                <div className="font-mono-num text-[#F1F5F9] mt-0.5">
                   {formatNumber(project.route_km)} /{" "}
                   {formatNumber(project.individual_bore_km)} /{" "}
                   {formatNumber(project.total_constructed_tunnel_km)}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569]">Installed Capacity (MW)</div>
-                <div className="font-mono-num text-[#0F172A]">
+                <div className="text-[#94A3B8]">Installed Capacity (MW)</div>
+                <div className="font-mono-num text-[#F1F5F9] mt-0.5">
                   {formatNumber(project.installed_capacity_mw)}
                 </div>
               </div>
               <div>
-                <div className="text-[#475569]">MLD / Pumping Head (m)</div>
-                <div className="font-mono-num text-[#0F172A]">
+                <div className="text-[#94A3B8]">MLD / Pumping Head (m)</div>
+                <div className="font-mono-num text-[#F1F5F9] mt-0.5">
                   {formatNumber(project.capacity_mld)} /{" "}
                   {formatNumber(project.pumping_head_m)}
                 </div>
               </div>
               {project.physical_dimensions_notes && (
-                <div className="col-span-full pt-1 border-t border-[#E2E8F0] text-[#475569]">
+                <div className="col-span-full pt-2 border-t border-[#243044] text-[#94A3B8] leading-relaxed">
                   {project.physical_dimensions_notes}
                 </div>
               )}
             </div>
           </section>
 
-          {/* Stacked Component Breakdown (Fields 13-14) */}
+          {/* Component Breakdown */}
           <section>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+            <div className="flex items-center justify-between mb-2.5">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                 Component Breakdown (
                 {costBasis === "jan2027" ? "Normalized Apr 2026" : "Original"})
               </h3>
-              <span className="font-mono-num text-[11px] text-[#475569]">
+              <span className="font-mono-num text-[11px] text-[#E2E8F0]">
                 Sum: {formatInrCr(totalComp)} Cr
               </span>
             </div>
-            {/* Flat stacked horizontal bar */}
-            <div className="flex h-4 w-full border border-[#CBD5E1] overflow-hidden mb-2">
+            <div className="flex h-4 w-full rounded overflow-hidden border border-[#334155] mb-3">
               {project.components.map((c) => {
                 const val =
                   costBasis === "jan2027"
@@ -288,35 +300,35 @@ export function ProjectDossierDrawer({
                     style={{
                       width: `${pct}%`,
                       backgroundColor:
-                        COMPONENT_COLORS[c.component_category] ?? "#94A3B8",
+                        COMPONENT_COLORS[c.component_category] ?? "#64748B",
                     }}
                     title={`${c.component_name}: ${formatInrCr(val)} Cr (${pct.toFixed(1)}%)`}
                   />
                 );
               })}
             </div>
-            <div className="border border-[#E2E8F0] overflow-x-auto">
+            <div className="rounded-md border border-[#243044] overflow-x-auto bg-[#0B0F17]">
               <table className="w-full text-[11px]">
-                <thead className="bg-[#F8F9FA] border-b border-[#E2E8F0]">
+                <thead className="bg-[#161F2E] border-b border-[#243044]">
                   <tr>
-                    <th className="text-left px-2.5 py-1.5 font-semibold text-[#475569]">
+                    <th className="text-left px-3 py-2 font-semibold text-[#94A3B8]">
                       Component
                     </th>
-                    <th className="text-left px-2.5 py-1.5 font-semibold text-[#475569]">
+                    <th className="text-left px-3 py-2 font-semibold text-[#94A3B8]">
                       Category
                     </th>
-                    <th className="text-right px-2.5 py-1.5 font-semibold text-[#475569]">
+                    <th className="text-right px-3 py-2 font-semibold text-[#94A3B8]">
                       Cost (₹ Cr)
                     </th>
-                    <th className="text-right px-2.5 py-1.5 font-semibold text-[#475569]">
+                    <th className="text-right px-3 py-2 font-semibold text-[#94A3B8]">
                       Share
                     </th>
-                    <th className="text-right px-2.5 py-1.5 font-semibold text-[#475569]">
+                    <th className="text-right px-3 py-2 font-semibold text-[#94A3B8]">
                       Unit Rate
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#243044]">
                   {project.components.map((c) => {
                     const val =
                       costBasis === "jan2027"
@@ -325,27 +337,27 @@ export function ProjectDossierDrawer({
                     const pct = totalComp > 0 ? (val / totalComp) * 100 : 0;
                     return (
                       <tr key={c.component_id}>
-                        <td className="px-2.5 py-1.5 text-[#0F172A]">
+                        <td className="px-3 py-2 text-[#F1F5F9]">
                           <span
-                            className="inline-block w-2 h-2 mr-1.5"
+                            className="inline-block w-2 h-2 rounded-sm mr-2"
                             style={{
                               backgroundColor:
                                 COMPONENT_COLORS[c.component_category] ??
-                                "#94A3B8",
+                                "#64748B",
                             }}
                           />
                           {c.component_name}
                         </td>
-                        <td className="px-2.5 py-1.5 text-[#475569]">
+                        <td className="px-3 py-2 text-[#94A3B8]">
                           {c.component_category}
                         </td>
-                        <td className="px-2.5 py-1.5 text-right font-mono-num text-[#0F172A]">
+                        <td className="px-3 py-2 text-right font-mono-num text-[#F1F5F9]">
                           {formatInrCr(val)}
                         </td>
-                        <td className="px-2.5 py-1.5 text-right font-mono-num text-[#475569]">
+                        <td className="px-3 py-2 text-right font-mono-num text-[#94A3B8]">
                           {pct.toFixed(1)}%
                         </td>
-                        <td className="px-2.5 py-1.5 text-right font-mono-num text-[#475569]">
+                        <td className="px-3 py-2 text-right font-mono-num text-[#94A3B8]">
                           {c.unit_rate !== null
                             ? `${formatNumber(c.unit_rate)} ${c.unit_measure ?? ""}`
                             : "—"}
@@ -358,55 +370,55 @@ export function ProjectDossierDrawer({
             </div>
           </section>
 
-          {/* Methodology, Geology & Scope (Fields 15-17) */}
-          <section className="space-y-2">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+          {/* Methodology, Geology & Scope */}
+          <section>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">
               Methodology, Geology & Scope Boundaries
             </h3>
-            <div className="border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
-              <div className="p-2.5">
-                <div className="text-[#475569] font-medium">
+            <div className="rounded-md border border-[#243044] bg-[#0B0F17] divide-y divide-[#243044]">
+              <div className="p-3.5">
+                <div className="text-[#94A3B8] font-medium">
                   Construction Methodology
                 </div>
-                <div className="text-[#0F172A] mt-0.5">
+                <div className="text-[#F1F5F9] mt-1">
                   {project.construction_methodology ?? "—"}
                 </div>
               </div>
-              <div className="p-2.5">
-                <div className="text-[#475569] font-medium">
+              <div className="p-3.5">
+                <div className="text-[#94A3B8] font-medium">
                   Geology & Site Conditions
                 </div>
-                <div className="text-[#0F172A] mt-0.5">
+                <div className="text-[#F1F5F9] mt-1">
                   {project.geology_site_conditions ?? "—"}
                 </div>
               </div>
-              <div className="p-2.5">
-                <div className="text-[#475569] font-medium">
+              <div className="p-3.5">
+                <div className="text-[#94A3B8] font-medium">
                   Regional Variance Drivers
                 </div>
-                <div className="text-[#0F172A] mt-0.5">
+                <div className="text-[#F1F5F9] mt-1">
                   {project.regional_variance_drivers ?? "—"}
                 </div>
               </div>
-              <div className="p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8F9FA]">
+              <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#161F2E]/50">
                 <div>
-                  <div className="text-[#0F172A] font-semibold">
+                  <div className="text-[#34D399] font-semibold">
                     Scope Inclusions
                   </div>
-                  <div className="text-[#475569] mt-0.5 leading-relaxed">
+                  <div className="text-[#E2E8F0] mt-1 leading-relaxed">
                     {project.scope_inclusions}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#0F172A] font-semibold">
+                  <div className="text-[#FBBF24] font-semibold">
                     Scope Exclusions
                   </div>
-                  <div className="text-[#475569] mt-0.5 leading-relaxed">
+                  <div className="text-[#E2E8F0] mt-1 leading-relaxed">
                     {project.scope_exclusions}
                   </div>
                 </div>
               </div>
-              <div className="p-2.5 flex flex-wrap gap-2">
+              <div className="p-3.5 flex flex-wrap gap-2">
                 {[
                   ["Land Acq.", project.includes_land_acquisition],
                   ["Utility Shift", project.includes_utility_shifting],
@@ -415,10 +427,10 @@ export function ProjectDossierDrawer({
                 ].map(([label, flag]) => (
                   <span
                     key={label as string}
-                    className={`px-2 py-0.5 text-[11px] font-mono-num border ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono-num border ${
                       flag === 1
-                        ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
-                        : "bg-white text-[#64748B] border-[#E2E8F0]"
+                        ? "bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/40"
+                        : "bg-[#111827] text-[#64748B] border-[#243044]"
                     }`}
                   >
                     {label}: {flag === 1 ? "INCL" : "EXCL"}
@@ -428,19 +440,19 @@ export function ProjectDossierDrawer({
             </div>
           </section>
 
-          {/* Source Citation (Field 18) */}
+          {/* Source Citation */}
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">
               Source Citation & Governance
             </h3>
-            <div className="border border-[#E2E8F0] p-3 bg-[#F8F9FA]">
-              <div className="font-mono-num text-[11px] text-[#475569]">
+            <div className="rounded-md border border-[#243044] p-4 bg-[#0B0F17]">
+              <div className="font-mono-num text-[11px] text-[#94A3B8]">
                 {project.source_id} · {project.issuing_agency}
               </div>
-              <div className="font-semibold text-[#0F172A] mt-0.5">
+              <div className="font-semibold text-[#F1F5F9] mt-1">
                 {project.document_title}
               </div>
-              <div className="text-[#475569] mt-0.5">
+              <div className="text-[#94A3B8] mt-1">
                 Reference: {project.page_table_ref ?? "Not specified"}
               </div>
               {project.source_url ? (
@@ -448,12 +460,12 @@ export function ProjectDossierDrawer({
                   href={project.source_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 mt-2 text-[#1D4ED8] hover:underline font-medium"
+                  className="inline-flex items-center gap-1.5 mt-2.5 text-[#38BDF8] hover:text-[#7DD3FC] font-medium"
                 >
                   Open Source Document <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               ) : (
-                <div className="mt-2 text-[11px] text-[#64748B] font-mono-num">
+                <div className="mt-2.5 text-[11px] text-[#64748B] font-mono-num">
                   Local / offline reference (no external URL attached)
                 </div>
               )}

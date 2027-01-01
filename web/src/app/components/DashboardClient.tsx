@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Printer, SlidersHorizontal } from "lucide-react";
+import { Download, Printer, SlidersHorizontal, ChevronRight } from "lucide-react";
 import type {
   CostBasisMode,
   DashboardPayload,
@@ -25,6 +25,19 @@ import { ProjectDossierDrawer } from "./ProjectDossierDrawer";
 
 const SCOPE_PILLS: ScopeType[] = ["Civil Only", "Civil + E&M", "Full Turnkey"];
 
+function tierBadgeClasses(tier: ProjectRecord["confidence_tier"]): string {
+  if (tier === "HUMAN_VERIFIED") {
+    return "bg-[#34D399]/20 text-[#34D399] border-[#34D399]/40";
+  }
+  if (tier === "AUTO_VERIFIED") {
+    return "bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/40";
+  }
+  if (tier === "NEEDS_REVIEW") {
+    return "bg-[#78350F]/40 text-[#FCD34D] border-[#FBBF24]/40";
+  }
+  return "bg-[#7F1D1D]/40 text-[#FCA5A5] border-[#F87171]/40";
+}
+
 export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   const [activeSector, setActiveSector] = useState<string>("ALL");
   const [selectedRegion, setSelectedRegion] = useState<string>("ALL");
@@ -32,7 +45,6 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   const [excludeLandIdc, setExcludeLandIdc] = useState(false);
   const [verifiedABOnly, setVerifiedABOnly] = useState(false);
   const [costBasis, setCostBasis] = useState<CostBasisMode>("jan2027");
-  // Default to PROD now that 23 verified real records are promoted into data/infra_costs.db
   const [dataMode, setDataMode] = useState<DataMode>("prod");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [activeProject, setActiveProject] = useState<ProjectRecord | null>(null);
@@ -114,39 +126,39 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
     return computeStats(unitValues);
   }, [eligibleProjects, costBasis, excludeLandIdc]);
 
-  const dummyOnlyWarning =
-    dataMode === "qa" &&
-    payload.projects.length > 0 &&
-    payload.projects.every((p) => p.is_dummy === 1);
+  const showQaBanner = dataMode === "qa";
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#0F172A]">
-      {/* Two-Tier Sticky Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0] no-print">
-        <div className="max-w-[1440px] mx-auto px-4 lg:px-6">
+    <div className="min-h-screen bg-[#0B0F17] text-[#F1F5F9]">
+      {/* Two-Tier Sticky Dark Precision Header */}
+      <header className="sticky top-0 z-30 bg-[#0B0F17]/95 backdrop-blur-sm border-b border-[#243044] no-print">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Tier 1: Brand + Cost Basis Toggle + Download Excel */}
-          <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-[#E2E8F0]">
-            <div className="flex items-center gap-3">
-              <div className="w-2.5 h-6 bg-[#1D4ED8]" aria-hidden="true" />
-              <div>
-                <h1 className="text-sm font-semibold tracking-tight text-[#0F172A] leading-none">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-[#1E293B]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-2.5 h-7 rounded-sm bg-[#38BDF8] shrink-0"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <h1 className="text-base font-semibold tracking-tight text-[#F1F5F9] leading-none">
                   TenderIndex
                 </h1>
-                <p className="text-[11px] text-[#475569] mt-0.5 leading-none">
+                <p className="text-[11px] text-[#94A3B8] mt-1 leading-none truncate">
                   Normalized to April 2026 (Latest Official Base 2011-12 WPI)
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex border border-[#CBD5E1] bg-[#F8F9FA]">
+              <div className="inline-flex rounded-md border border-[#334155] bg-[#111827] p-0.5">
                 <button
                   type="button"
                   onClick={() => setCostBasis("original")}
-                  className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1 rounded text-[11px] font-medium transition-colors ${
                     costBasis === "original"
-                      ? "bg-[#0F172A] text-white"
-                      : "text-[#475569] hover:text-[#0F172A]"
+                      ? "bg-[#334155] text-[#F1F5F9]"
+                      : "text-[#94A3B8] hover:text-[#F1F5F9]"
                   }`}
                 >
                   Original Reported
@@ -154,10 +166,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                 <button
                   type="button"
                   onClick={() => setCostBasis("jan2027")}
-                  className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1 rounded text-[11px] font-medium transition-colors ${
                     costBasis === "jan2027"
-                      ? "bg-[#1D4ED8] text-white"
-                      : "text-[#475569] hover:text-[#0F172A]"
+                      ? "bg-[#2563EB] text-white"
+                      : "text-[#94A3B8] hover:text-[#F1F5F9]"
                   }`}
                 >
                   Normalized Apr 2026
@@ -166,18 +178,19 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
 
               <a
                 href="/api/export"
-                className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold bg-[#1D4ED8] text-white hover:bg-[#1E40AF] border border-[#1D4ED8]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold bg-[#38BDF8] text-[#0B0F17] hover:bg-[#7DD3FC] transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
-                Download Excel
+                <span className="hidden sm:inline">Download Excel</span>
+                <span className="sm:hidden">Excel</span>
               </a>
             </div>
           </div>
 
           {/* Tier 2: Sector Tabs + Region Dropdown + Filters & Mode Popover */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 py-1">
             <nav
-              className="flex items-center gap-1 overflow-x-auto -mb-px"
+              className="flex items-center gap-1 overflow-x-auto -mb-px pb-1 md:pb-0"
               aria-label="Sector tabs"
             >
               {SECTORS.map((sec) => {
@@ -189,8 +202,8 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                     onClick={() => setActiveSector(sec.key)}
                     className={`whitespace-nowrap px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                       active
-                        ? "border-[#1D4ED8] text-[#1D4ED8]"
-                        : "border-transparent text-[#475569] hover:text-[#0F172A]"
+                        ? "border-[#38BDF8] text-[#38BDF8]"
+                        : "border-transparent text-[#94A3B8] hover:text-[#F1F5F9]"
                     }`}
                   >
                     {sec.label}
@@ -199,15 +212,15 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
               })}
             </nav>
 
-            <div className="flex items-center gap-2 py-1.5">
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#475569]">
+            <div className="flex items-center justify-between md:justify-end gap-2 py-1.5">
+              <label className="inline-flex items-center gap-2 text-[11px] text-[#94A3B8]">
                 <span className="uppercase tracking-wider font-medium">
                   Region
                 </span>
                 <select
                   value={selectedRegion}
                   onChange={(e) => setSelectedRegion(e.target.value)}
-                  className="border border-[#CBD5E1] bg-white px-2 py-1 text-xs text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                  className="rounded-md border border-[#334155] bg-[#111827] px-2.5 py-1 text-xs text-[#F1F5F9] focus:outline-none focus:border-[#38BDF8]"
                 >
                   <option value="ALL">All Regions</option>
                   {REGIONS.map((reg) => (
@@ -223,69 +236,69 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                 <button
                   type="button"
                   onClick={() => setFiltersOpen((prev) => !prev)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
                     filtersOpen || activeAdvancedCount > 0
-                      ? "border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]"
-                      : "border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8F9FA]"
+                      ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
+                      : "border-[#334155] bg-[#111827] text-[#F1F5F9] hover:border-[#475569]"
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters & Mode</span>
-                  <span className="font-mono-num text-[10px] px-1 bg-white border border-[#CBD5E1] text-[#0F172A]">
+                  <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-[#0B0F17] border border-[#334155] text-[#34D399]">
                     {dataMode.toUpperCase()}
                     {activeAdvancedCount > 0 ? ` · ${activeAdvancedCount}` : ""}
                   </span>
                 </button>
 
                 {filtersOpen && (
-                  <div className="absolute right-0 mt-1.5 w-72 bg-white border border-[#CBD5E1] p-3.5 z-40 space-y-3">
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-lg bg-[#111827] border border-[#334155] p-4 z-40 space-y-3.5 shadow-xl shadow-black/50">
                     {/* Dataset Mode */}
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1.5">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2">
                         Dataset Mode
                       </div>
-                      <div className="grid grid-cols-2 border border-[#CBD5E1] bg-[#F8F9FA]">
-                        <button
-                          type="button"
-                          onClick={() => setDataMode("qa")}
-                          className={`py-1 text-[11px] font-mono-num font-medium ${
-                            dataMode === "qa"
-                              ? "bg-[#D97706] text-white"
-                              : "text-[#475569] hover:text-[#0F172A]"
-                          }`}
-                        >
-                          QA (Test Data)
-                        </button>
+                      <div className="grid grid-cols-2 rounded-md border border-[#334155] bg-[#0B0F17] p-0.5">
                         <button
                           type="button"
                           onClick={() => setDataMode("prod")}
-                          className={`py-1 text-[11px] font-mono-num font-medium ${
+                          className={`py-1.5 rounded text-[11px] font-mono-num font-medium transition-colors ${
                             dataMode === "prod"
-                              ? "bg-[#0F172A] text-white"
-                              : "text-[#475569] hover:text-[#0F172A]"
+                              ? "bg-[#34D399]/20 text-[#34D399]"
+                              : "text-[#94A3B8] hover:text-[#F1F5F9]"
                           }`}
                         >
                           PROD (Verified)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDataMode("qa")}
+                          className={`py-1.5 rounded text-[11px] font-mono-num font-medium transition-colors ${
+                            dataMode === "qa"
+                              ? "bg-[#FBBF24]/20 text-[#FCD34D]"
+                              : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                          }`}
+                        >
+                          QA (Incl. Dummy)
                         </button>
                       </div>
                     </div>
 
                     {/* Verification Gate */}
-                    <div className="pt-2 border-t border-[#E2E8F0]">
-                      <label className="flex items-center justify-between gap-2 text-xs text-[#0F172A] cursor-pointer">
+                    <div className="pt-3 border-t border-[#243044]">
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#F1F5F9] cursor-pointer">
                         <span>Verified A/B Sources Only</span>
                         <input
                           type="checkbox"
                           checked={verifiedABOnly}
                           onChange={(e) => setVerifiedABOnly(e.target.checked)}
-                          className="accent-[#1D4ED8] w-3.5 h-3.5"
+                          className="accent-[#38BDF8] w-4 h-4"
                         />
                       </label>
                     </div>
 
                     {/* Scope Compatibility Pills */}
-                    <div className="pt-2 border-t border-[#E2E8F0]">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1.5">
+                    <div className="pt-3 border-t border-[#243044]">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2">
                         Scope Compatibility
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -296,10 +309,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                               key={scope}
                               type="button"
                               onClick={() => toggleScope(scope)}
-                              className={`px-2 py-0.5 text-[11px] border transition-colors ${
+                              className={`px-2.5 py-1 rounded text-[11px] border transition-colors ${
                                 selected
-                                  ? "bg-[#1D4ED8] text-white border-[#1D4ED8]"
-                                  : "bg-white text-[#475569] border-[#CBD5E1] hover:text-[#0F172A]"
+                                  ? "bg-[#2563EB] text-white border-[#38BDF8]"
+                                  : "bg-[#0B0F17] text-[#94A3B8] border-[#334155] hover:text-[#F1F5F9]"
                               }`}
                             >
                               {scope}
@@ -309,10 +322,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                         <button
                           type="button"
                           onClick={() => setExcludeLandIdc((prev) => !prev)}
-                          className={`px-2 py-0.5 text-[11px] border transition-colors ${
+                          className={`px-2.5 py-1 rounded text-[11px] border transition-colors ${
                             excludeLandIdc
-                              ? "bg-[#0F172A] text-white border-[#0F172A]"
-                              : "bg-white text-[#475569] border-[#CBD5E1] hover:text-[#0F172A]"
+                              ? "bg-[#38BDF8] text-[#0B0F17] border-[#38BDF8] font-medium"
+                              : "bg-[#0B0F17] text-[#94A3B8] border-[#334155] hover:text-[#F1F5F9]"
                           }`}
                         >
                           Exclude Land/IDC
@@ -321,7 +334,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                     </div>
 
                     {/* Footer actions */}
-                    <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
+                    <div className="pt-3 border-t border-[#243044] flex items-center justify-between">
                       <button
                         type="button"
                         onClick={() => {
@@ -329,7 +342,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                           setExcludeLandIdc(false);
                           setVerifiedABOnly(false);
                         }}
-                        className="text-[11px] text-[#475569] hover:text-[#0F172A] underline"
+                        className="text-[11px] text-[#94A3B8] hover:text-[#F1F5F9] underline"
                       >
                         Reset filters
                       </button>
@@ -339,7 +352,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                           setFiltersOpen(false);
                           window.print();
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium border border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8F9FA]"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium border border-[#334155] bg-[#161F2E] text-[#F1F5F9] hover:border-[#38BDF8]"
                       >
                         <Printer className="w-3 h-3" />
                         Print
@@ -354,27 +367,27 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-[1440px] mx-auto px-4 lg:px-6 py-4 space-y-4">
-        {dummyOnlyWarning && (
-          <div className="px-3.5 py-2 bg-[#FFFBEB] border border-[#FDE68A] text-[11px] text-[#92400E]">
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+        {showQaBanner && (
+          <div className="rounded-lg px-4 py-2.5 bg-[#78350F]/30 border border-[#FBBF24]/35 text-xs text-[#FCD34D]">
             <strong>QA Mode Active:</strong> Showing synthetic seed records (
-            <span className="font-mono-num">is_dummy=1</span>) and placeholder
-            WPI/CPWD indices for formula and UI verification. Switch to{" "}
+            <span className="font-mono-num">is_dummy=1</span>) alongside verified
+            real records. Switch back to{" "}
             <span className="font-mono-num font-semibold">PROD</span> inside
-            Filters & Mode once verified project records are ingested.
+            Filters & Mode for live benchmarking.
           </div>
         )}
 
-        {/* 1-line "How to read this" strip */}
-        <div className="px-3.5 py-1.5 bg-white border border-[#E2E8F0] text-[11px] text-[#475569]">
-          <span className="font-semibold text-[#0F172A] mr-1.5">
+        {/* Compact How-to-read strip */}
+        <div className="rounded-lg px-4 py-2 bg-[#111827] border border-[#243044] text-xs text-[#94A3B8]">
+          <span className="font-semibold text-[#F1F5F9] mr-2">
             How to read this:
           </span>
-          Click any row to open its full dossier → switch to a Sector tab for
-          apples-to-apples rates → export the 13-sheet Excel.
+          Click any project to open its full 18-field dossier → switch to a Sector
+          tab for apples-to-apples rates → export the 13-sheet Excel workbook.
         </div>
 
-        {/* KPI Strip (Category-Specific — NO Blended Cross-Category Avg) */}
+        {/* Expanded KPI Strip */}
         <KpiStrip
           activeSector={activeSector}
           activeUnit={activeUnit}
@@ -385,64 +398,142 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           excludeLandIdc={excludeLandIdc}
         />
 
-        {/* Master Benchmark Data Table (Moved ABOVE Chart for immediate clickable rows) */}
-        <section className="bg-white border border-[#E2E8F0]">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[#E2E8F0]">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+        {/* Project Benchmark Register (Desktop Table + Mobile Cards) */}
+        <section className="bg-[#111827] border border-[#243044] rounded-lg overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[#243044]">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
               Project Benchmark Register ({visibleProjects.length})
             </h2>
-            <span className="text-[11px] text-[#475569]">
-              Click any row to open the full 18-field Project Dossier Drawer
+            <span className="text-xs text-[#94A3B8]">
+              Tap or click any row for full dossier & component breakdown
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Card List (< md) */}
+          <div className="md:hidden divide-y divide-[#243044]">
+            {visibleProjects.length === 0 ? (
+              <div className="px-4 py-10 text-center text-xs text-[#94A3B8]">
+                No records match the current filters.
+              </div>
+            ) : (
+              visibleProjects.map((p) => {
+                const display = getDisplayCost(p, costBasis, excludeLandIdc);
+                const amber =
+                  p.reliability_grade === "D" || p.verified_by_reviewer === 0;
+                return (
+                  <button
+                    key={p.project_id}
+                    type="button"
+                    onClick={() => setActiveProject(p)}
+                    className={`w-full text-left px-4 py-3.5 transition-colors ${
+                      amber
+                        ? "bg-[#78350F]/15 active:bg-[#78350F]/25"
+                        : "active:bg-[#161F2E]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                          <span className="font-mono-num text-[11px] font-semibold text-[#38BDF8]">
+                            {p.project_id}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold border ${tierBadgeClasses(
+                              p.confidence_tier
+                            )}`}
+                          >
+                            {p.reliability_grade} · {p.confidence_tier}
+                          </span>
+                        </div>
+                        <div className="text-sm font-medium text-[#F1F5F9] leading-snug">
+                          {p.project_name}
+                        </div>
+                        <div className="text-[11px] text-[#94A3B8] mt-0.5">
+                          {p.category} · {p.region} · {p.project_stage}
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-1" />
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 pt-2.5 border-t border-[#243044]/70">
+                      <div>
+                        <div className="text-[10px] uppercase text-[#64748B]">
+                          Total (₹ Cr)
+                        </div>
+                        <div className="font-mono-num text-xs text-[#F1F5F9] font-medium">
+                          {formatInrCr(display.totalCr)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase text-[#64748B]">
+                          Qty ({p.index_type})
+                        </div>
+                        <div className="font-mono-num text-xs text-[#CBD5E1]">
+                          {formatNumber(p.primary_quantity)}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] uppercase text-[#64748B]">
+                          Unit Rate
+                        </div>
+                        <div className="font-mono-num text-xs text-[#38BDF8] font-semibold">
+                          {formatInrCr(display.unitCr)}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Wide Table (>= md) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs border-collapse">
-              <thead className="bg-[#F8F9FA] border-b border-[#E2E8F0]">
+              <thead className="bg-[#161F2E] border-b border-[#243044]">
                 <tr>
-                  <th className="text-left px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-left px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Project ID
                   </th>
-                  <th className="text-left px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-left px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Project Name
                   </th>
-                  <th className="text-left px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Category
                   </th>
-                  <th className="text-left px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Region
                   </th>
-                  <th className="text-left px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Scope
                   </th>
-                  <th className="text-center px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-center px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Index
                   </th>
-                  <th className="text-right px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Factor
                   </th>
-                  <th className="text-right px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     {costBasis === "jan2027"
                       ? "Apr 2026 Cost (₹ Cr)"
                       : "Reported Cost (₹ Cr)"}
                   </th>
-                  <th className="text-right px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Qty
                   </th>
-                  <th className="text-right px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Unit Rate (₹ Cr/u)
                   </th>
-                  <th className="text-center px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
+                  <th className="text-center px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
                     Grade / Confidence
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#1E293B]">
                 {visibleProjects.length === 0 ? (
                   <tr>
                     <td
                       colSpan={11}
-                      className="px-4 py-10 text-center text-xs text-[#475569]"
+                      className="px-4 py-12 text-center text-xs text-[#94A3B8]"
                     >
                       No records match the current filters.
                     </td>
@@ -458,65 +549,59 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                         onClick={() => setActiveProject(p)}
                         className={`cursor-pointer transition-colors ${
                           amber
-                            ? "bg-[#FFFBEB] hover:bg-[#FEF3C7]"
-                            : "bg-white hover:bg-[#EFF6FF]/60"
+                            ? "bg-[#78350F]/15 hover:bg-[#78350F]/25"
+                            : "bg-transparent hover:bg-[#161F2E]"
                         }`}
                       >
-                        <td className="px-3 py-2 font-mono-num font-semibold text-[#0F172A] whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono-num font-semibold text-[#38BDF8] whitespace-nowrap">
                           {p.project_id}
                         </td>
-                        <td className="px-3 py-2 text-[#0F172A] min-w-[230px]">
+                        <td className="px-4 py-3 text-[#F1F5F9] min-w-[260px]">
                           <div className="font-medium leading-snug">
                             {p.project_name}
                           </div>
-                          <div className="text-[11px] text-[#475569]">
+                          <div className="text-[11px] text-[#94A3B8] mt-0.5">
                             {p.city}, {p.state} · {p.project_stage}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-[#475569] whitespace-nowrap">
+                        <td className="px-3 py-3 text-[#CBD5E1] whitespace-nowrap">
                           <div>{p.category}</div>
-                          <div className="text-[11px] text-[#64748B]">
+                          <div className="text-[11px] text-[#94A3B8]">
                             {p.benchmark_unit}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-[#0F172A] whitespace-nowrap">
+                        <td className="px-3 py-3 text-[#F1F5F9] whitespace-nowrap">
                           {p.region}
                         </td>
-                        <td className="px-3 py-2 text-[#475569] whitespace-nowrap">
+                        <td className="px-3 py-3 text-[#94A3B8] whitespace-nowrap">
                           {p.scope_type}
                         </td>
-                        <td className="px-3 py-2 text-center font-mono-num text-[#475569] whitespace-nowrap">
-                          <div>{p.index_type}</div>
+                        <td className="px-3 py-3 text-center font-mono-num text-[#94A3B8] whitespace-nowrap">
+                          <div className="text-[#E2E8F0]">{p.index_type}</div>
                           <div className="text-[10px]">
                             {p.price_level_date}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-num text-[#475569] whitespace-nowrap">
+                        <td className="px-3 py-3 text-right font-mono-num text-[#CBD5E1] whitespace-nowrap">
                           {formatFactor(p.escalation_factor)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-num font-medium text-[#0F172A] whitespace-nowrap">
+                        <td className="px-3 py-3 text-right font-mono-num font-medium text-[#F1F5F9] whitespace-nowrap">
                           {formatInrCr(display.totalCr)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-num text-[#475569] whitespace-nowrap">
+                        <td className="px-3 py-3 text-right font-mono-num text-[#94A3B8] whitespace-nowrap">
                           {formatNumber(p.primary_quantity)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-num font-semibold text-[#1D4ED8] whitespace-nowrap">
+                        <td className="px-3 py-3 text-right font-mono-num font-semibold text-[#34D399] whitespace-nowrap">
                           {formatInrCr(display.unitCr)}
                         </td>
-                        <td className="px-3 py-2 text-center whitespace-nowrap">
-                          <div className="inline-flex flex-col items-center gap-0.5">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 text-[10px] font-mono-num font-semibold border ${
-                                p.confidence_tier === "HUMAN_VERIFIED"
-                                  ? "bg-[#0F172A] text-white border-[#0F172A]"
-                                  : p.confidence_tier === "AUTO_VERIFIED"
-                                    ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
-                                    : "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]"
-                              }`}
-                            >
-                              {p.reliability_grade} · {p.confidence_tier}
-                            </span>
-                          </div>
+                        <td className="px-4 py-3 text-center whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono-num font-semibold border ${tierBadgeClasses(
+                              p.confidence_tier
+                            )}`}
+                          >
+                            {p.reliability_grade} · {p.confidence_tier}
+                          </span>
                         </td>
                       </tr>
                     );
@@ -527,7 +612,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           </div>
         </section>
 
-        {/* Regional Range Chart (empty n=0 regions hidden by default) */}
+        {/* Regional Range Chart */}
         <RegionalRangeChart
           eligibleProjects={eligibleProjects}
           activeSector={activeSector}
@@ -537,30 +622,31 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           onSelectProject={setActiveProject}
         />
 
-        {/* Collapsible Bid Sanity Check Mini-Calculator */}
+        {/* Collapsible Bid Sanity Check Calculator */}
         <BidSanityCalc
           activeSector={activeSector}
           activeUnit={activeUnit}
           stats={activeStats}
         />
 
-        <footer className="pb-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
+        <footer className="pb-6 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
           <span>
             Source of truth:{" "}
-            <span className="font-mono-num">data/infra_costs.db</span> ·
-            Workbook:{" "}
-            <span className="font-mono-num">
+            <span className="font-mono-num text-[#94A3B8]">
+              data/infra_costs.db
+            </span>{" "}
+            · Workbook:{" "}
+            <span className="font-mono-num text-[#94A3B8]">
               exports/India_Infra_Cost_Benchmarks_Jan2027.xlsx
             </span>
           </span>
-          <span className="font-mono-num">
+          <span className="font-mono-num text-[#94A3B8]">
             {payload.projects.length} total records · {payload.indices.length}{" "}
             index entries
           </span>
         </footer>
       </main>
 
-      {/* Right-Side Slide-Over Project Dossier Drawer */}
       <ProjectDossierDrawer
         project={activeProject}
         costBasis={costBasis}

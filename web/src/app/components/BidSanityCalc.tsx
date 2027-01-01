@@ -33,27 +33,35 @@ export function BidSanityCalc({
     stats.p75 !== null;
 
   let zoneLabel = "—";
-  let zoneColor = "text-[#475569]";
+  let zoneColor = "text-[#94A3B8]";
   let pctVsMedian: number | null = null;
   let markerPct = 50;
 
-  if (hasRate && hasBenchmark && stats.min !== null && stats.max !== null && stats.median !== null && stats.p25 !== null && stats.p75 !== null) {
+  if (
+    hasRate &&
+    hasBenchmark &&
+    stats.min !== null &&
+    stats.max !== null &&
+    stats.median !== null &&
+    stats.p25 !== null &&
+    stats.p75 !== null
+  ) {
     pctVsMedian = stats.median > 0 ? (rateVal - stats.median) / stats.median : null;
     if (rateVal < stats.min) {
       zoneLabel = "BELOW MIN — Aggressive / Scope Check Required";
-      zoneColor = "text-[#D97706]";
+      zoneColor = "text-[#FBBF24]";
     } else if (rateVal < stats.p25) {
       zoneLabel = "LOWER QUARTILE (Min–P25) — Competitive";
-      zoneColor = "text-[#1D4ED8]";
+      zoneColor = "text-[#34D399]";
     } else if (rateVal <= stats.p75) {
-      zoneLabel = "CORE BAND (P25–P75) — Within Market Range";
-      zoneColor = "text-[#0F172A]";
+      zoneLabel = "CORE BAND (P25–P75) — Within Typical Market Range";
+      zoneColor = "text-[#38BDF8]";
     } else if (rateVal <= stats.max) {
       zoneLabel = "UPPER QUARTILE (P75–Max) — Review Risk Drivers";
-      zoneColor = "text-[#D97706]";
+      zoneColor = "text-[#FBBF24]";
     } else {
       zoneLabel = "ABOVE MAX — Outlier / Escalation Check";
-      zoneColor = "text-[#D97706]";
+      zoneColor = "text-[#F87171]";
     }
 
     const spanMin = Math.min(stats.min, rateVal) * 0.9;
@@ -65,39 +73,39 @@ export function BidSanityCalc({
   }
 
   return (
-    <section className="bg-white border border-[#E2E8F0]">
+    <section className="bg-[#111827] border border-[#243044] rounded-lg overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-[#F8F9FA] transition-colors"
+        className="w-full flex items-center justify-between px-4 sm:px-5 py-3.5 text-left hover:bg-[#161F2E] transition-colors"
       >
-        <div className="flex items-center gap-2">
-          <Calculator className="w-4 h-4 text-[#1D4ED8]" strokeWidth={1.75} />
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Calculator className="w-4 h-4 text-[#38BDF8]" strokeWidth={1.75} />
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
             Bid Sanity Check Calculator
           </span>
-          <span className="text-[11px] text-[#475569]">
+          <span className="text-xs text-[#94A3B8]">
             (Plot candidate tender rate against active benchmark range)
           </span>
         </div>
         {open ? (
-          <ChevronUp className="w-4 h-4 text-[#475569]" />
+          <ChevronUp className="w-4 h-4 text-[#94A3B8] shrink-0" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-[#475569]" />
+          <ChevronDown className="w-4 h-4 text-[#94A3B8] shrink-0" />
         )}
       </button>
 
       {open && (
-        <div className="px-4 py-3 border-t border-[#E2E8F0] space-y-3">
+        <div className="px-4 sm:px-5 py-4 border-t border-[#243044] space-y-3.5">
           {!hasBenchmark ? (
-            <div className="text-xs text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2">
+            <div className="text-xs text-[#FCD34D] bg-[#78350F]/30 border border-[#FBBF24]/30 rounded-md px-3.5 py-2.5">
               Select a specific Sector tab with at least 1 eligible benchmark project to run an apples-to-apples bid sanity check.
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <label className="block">
-                  <span className="text-[11px] uppercase tracking-wider text-[#475569]">
+                  <span className="text-[11px] uppercase tracking-wider text-[#94A3B8]">
                     Candidate Unit Rate ({activeUnit ?? "₹ Cr/u"})
                   </span>
                   <input
@@ -107,12 +115,12 @@ export function BidSanityCalc({
                     placeholder={`e.g. ${stats.median?.toFixed(2) ?? "100.00"}`}
                     value={candidateRate}
                     onChange={(e) => setCandidateRate(e.target.value)}
-                    className="mt-1 w-full border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-sm font-mono-num text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                    className="mt-1.5 w-full rounded-md border border-[#334155] bg-[#0B0F17] px-3 py-2 text-sm font-mono-num text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none focus:border-[#38BDF8]"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="text-[11px] uppercase tracking-wider text-[#475569]">
+                  <span className="text-[11px] uppercase tracking-wider text-[#94A3B8]">
                     Package Qty (optional)
                   </span>
                   <input
@@ -122,24 +130,24 @@ export function BidSanityCalc({
                     placeholder="e.g. 10.0"
                     value={candidateQty}
                     onChange={(e) => setCandidateQty(e.target.value)}
-                    className="mt-1 w-full border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-sm font-mono-num text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                    className="mt-1.5 w-full rounded-md border border-[#334155] bg-[#0B0F17] px-3 py-2 text-sm font-mono-num text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none focus:border-[#38BDF8]"
                   />
                 </label>
 
-                <div className="bg-[#F8F9FA] border border-[#E2E8F0] px-3 py-1.5">
-                  <div className="text-[11px] uppercase tracking-wider text-[#475569]">
+                <div className="rounded-md bg-[#0B0F17] border border-[#243044] px-3.5 py-2">
+                  <div className="text-[11px] uppercase tracking-wider text-[#94A3B8]">
                     Delta vs. Median
                   </div>
-                  <div className="mt-1 text-sm font-semibold font-mono-num text-[#0F172A]">
+                  <div className="mt-1.5 text-base font-semibold font-mono-num text-[#38BDF8]">
                     {hasRate ? formatPct(pctVsMedian) : "—"}
                   </div>
                 </div>
 
-                <div className="bg-[#F8F9FA] border border-[#E2E8F0] px-3 py-1.5">
-                  <div className="text-[11px] uppercase tracking-wider text-[#475569]">
+                <div className="rounded-md bg-[#0B0F17] border border-[#243044] px-3.5 py-2">
+                  <div className="text-[11px] uppercase tracking-wider text-[#94A3B8]">
                     Implied Package Cost
                   </div>
-                  <div className="mt-1 text-sm font-semibold font-mono-num text-[#0F172A]">
+                  <div className="mt-1.5 text-base font-semibold font-mono-num text-[#F1F5F9]">
                     {hasRate && Number.isFinite(qtyVal) && qtyVal > 0
                       ? `${formatInrCr(rateVal * qtyVal)} Cr`
                       : "—"}
@@ -148,28 +156,28 @@ export function BidSanityCalc({
               </div>
 
               {hasRate && (
-                <div className="border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+                <div className="rounded-md border border-[#243044] bg-[#0B0F17] px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2.5">
                     <span className={`font-semibold ${zoneColor}`}>
                       {zoneLabel}
                     </span>
-                    <span className="font-mono-num text-[#475569]">
-                      Benchmark: Min {formatInrCr(stats.min)} · Med{" "}
-                      {formatInrCr(stats.median)} · Max {formatInrCr(stats.max)}
+                    <span className="font-mono-num text-[#94A3B8]">
+                      Min {formatInrCr(stats.min)} · Med {formatInrCr(stats.median)} · Max{" "}
+                      {formatInrCr(stats.max)}
                     </span>
                   </div>
-                  <div className="relative h-5 bg-white border border-[#CBD5E1]">
+                  <div className="relative h-6 rounded bg-[#111827] border border-[#334155]">
                     <div
-                      className="absolute top-0 bottom-0 bg-[#1D4ED8]/15 border-x border-[#1D4ED8]/40"
+                      className="absolute top-0 bottom-0 bg-[#38BDF8]/20 border-x border-[#38BDF8]/50"
                       style={{ left: "25%", width: "50%" }}
                     />
                     <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-[#1D4ED8]"
+                      className="absolute top-0 bottom-0 w-0.5 bg-[#38BDF8]"
                       style={{ left: "50%" }}
                       title="Median"
                     />
                     <div
-                      className="absolute -top-1 -bottom-1 w-1 bg-[#D97706]"
+                      className="absolute -top-1 -bottom-1 w-1.5 rounded-sm bg-[#FBBF24]"
                       style={{ left: `${markerPct}%` }}
                       title={`Candidate: ${formatInrCr(rateVal)}`}
                     />
