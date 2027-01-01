@@ -230,7 +230,10 @@ def ingest(
                         regional_variance_drivers, scope_inclusions, scope_exclusions,
                         includes_land_acquisition, includes_utility_shifting,
                         includes_taxes_gst, includes_idc, scope_type,
-                        reliability_grade, verified_by_reviewer, is_dummy, source_id
+                        reliability_grade, verified_by_reviewer,
+                        verification_stage, parent_project_id, revision_of_id,
+                        lat, lon, location_precision,
+                        is_dummy, source_id
                     )
                     VALUES (
                         ?, ?, ?, ?,
@@ -249,7 +252,10 @@ def ingest(
                         ?, ?, ?,
                         ?, ?,
                         ?, ?, ?,
-                        ?, ?, ?, ?
+                        ?, ?,
+                        ?, ?, ?,
+                        ?, ?, ?,
+                        ?, ?
                     )
                     ON CONFLICT(project_id) DO UPDATE SET
                         project_name                = excluded.project_name,
@@ -299,6 +305,12 @@ def ingest(
                         scope_type                  = excluded.scope_type,
                         reliability_grade           = excluded.reliability_grade,
                         verified_by_reviewer        = excluded.verified_by_reviewer,
+                        verification_stage          = excluded.verification_stage,
+                        parent_project_id           = excluded.parent_project_id,
+                        revision_of_id              = excluded.revision_of_id,
+                        lat                         = excluded.lat,
+                        lon                         = excluded.lon,
+                        location_precision          = excluded.location_precision,
                         is_dummy                    = excluded.is_dummy,
                         source_id                   = excluded.source_id,
                         ingested_at                 = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
@@ -352,6 +364,12 @@ def ingest(
                         p.scope_type,
                         p.reliability_grade,
                         1 if p.verified_by_reviewer else 0,
+                        p.verification_stage,
+                        p.parent_project_id,
+                        p.revision_of_id,
+                        p.lat,
+                        p.lon,
+                        p.location_precision,
                         1 if p.is_dummy else 0,
                         s.source_id,
                     ),

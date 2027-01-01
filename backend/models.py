@@ -22,6 +22,15 @@ ProjectStage = Literal[
 ]
 ScopeType = Literal["Civil Only", "Civil + E&M", "Full Turnkey", "Other"]
 ReliabilityGrade = Literal["A", "B", "C", "D"]
+VerificationStage = Literal[
+    "Unverified",
+    "Source Checked",
+    "Rate Checked",
+    "Scope Checked",
+    "Approved",
+    "Published",
+]
+LocationPrecision = Literal["exact", "corridor", "city_centroid"]
 ComponentCategory = Literal[
     "Civil",
     "E&M",
@@ -134,6 +143,12 @@ class ProjectRecordInput(BaseModel):
     # Source & governance (Field 18)
     reliability_grade: ReliabilityGrade
     verified_by_reviewer: bool = False
+    verification_stage: VerificationStage = "Unverified"
+    parent_project_id: Optional[str] = None
+    revision_of_id: Optional[str] = None
+    lat: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    lon: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    location_precision: Optional[LocationPrecision] = None
     is_dummy: bool = False
     source: SourceInput
 

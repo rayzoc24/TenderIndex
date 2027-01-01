@@ -212,6 +212,29 @@ export function ProjectDossierDrawer({
                   {project.scope_type}
                 </dd>
               </div>
+              <div>
+                <dt className="text-[#94A3B8]">Verification Stage</dt>
+                <dd className="font-mono-num text-[#34D399] mt-0.5">
+                  {project.verification_stage}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#94A3B8]">Location / Precision</dt>
+                <dd className="font-mono-num text-[#F1F5F9] mt-0.5">
+                  {project.lat !== null && project.lon !== null
+                    ? `${project.lat.toFixed(4)}, ${project.lon.toFixed(4)} (${project.location_precision ?? "city_centroid"})`
+                    : "No coordinates"}
+                </dd>
+              </div>
+              {(project.parent_project_id || project.revision_of_id) && (
+                <div className="sm:col-span-2">
+                  <dt className="text-[#94A3B8]">Lineage</dt>
+                  <dd className="font-mono-num text-[#E2E8F0] mt-0.5">
+                    Parent: {project.parent_project_id ?? "—"} · Revision of:{" "}
+                    {project.revision_of_id ?? "—"}
+                  </dd>
+                </div>
+              )}
               <div className="sm:col-span-2 pt-2 border-t border-[#243044]">
                 <dt className="text-[#94A3B8]">Project Description & Scope</dt>
                 <dd className="text-[#E2E8F0] mt-1 leading-relaxed">

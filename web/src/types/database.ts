@@ -20,6 +20,14 @@ export type ConfidenceTier =
   | "AUTO_VERIFIED"
   | "NEEDS_REVIEW"
   | "QUARANTINED";
+export type VerificationStage =
+  | "Unverified"
+  | "Source Checked"
+  | "Rate Checked"
+  | "Scope Checked"
+  | "Approved"
+  | "Published";
+export type LocationPrecision = "exact" | "corridor" | "city_centroid";
 export type ScopeType = "Civil Only" | "Civil + E&M" | "Full Turnkey" | "Other";
 export type CostBasisMode = "jan2027" | "original";
 export type DataMode = "qa" | "prod";
@@ -91,6 +99,12 @@ export interface ProjectRecord {
 
   reliability_grade: ReliabilityGrade;
   verified_by_reviewer: number;
+  verification_stage: VerificationStage;
+  parent_project_id: string | null;
+  revision_of_id: string | null;
+  lat: number | null;
+  lon: number | null;
+  location_precision: LocationPrecision | null;
   is_dummy: number;
   source_id: string;
 

@@ -1,7 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Printer, SlidersHorizontal, ChevronRight } from "lucide-react";
+import {
+  Download,
+  Printer,
+  SlidersHorizontal,
+  ChevronRight,
+  ChevronLeft,
+  ArrowUpDown,
+  Map as MapIcon,
+  Table2,
+  ShieldAlert,
+} from "lucide-react";
 import type {
   CostBasisMode,
   DashboardPayload,
@@ -18,12 +29,26 @@ import {
   REGIONS,
   SECTORS,
 } from "@/lib/format";
+import { ROLE_CAPABILITIES, ROLES, type UserRole } from "@/lib/auth";
 import { KpiStrip } from "./KpiStrip";
 import { RegionalRangeChart } from "./RegionalRangeChart";
 import { BidSanityCalc } from "./BidSanityCalc";
 import { ProjectDossierDrawer } from "./ProjectDossierDrawer";
 
+const CorridorMap = dynamic(() => import("./CorridorMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[460px] flex items-center justify-center text-xs text-[#94A3B8] bg-[#0B0F17] border-t border-[#243044]">
+      Loading corridor map…
+    </div>
+  ),
+});
+
 const SCOPE_PILLS: ScopeType[] = ["Civil Only", "Civil + E&M", "Full Turnkey"];
+type ViewMode = "table" | "map";
+type SortKey = "project_id" | "factor" | "totalCr" | "qty" | "unitCr";
+type SortDir = "asc" | "desc";
+const PAGE_SIZE = 10;
 
 function tierBadgeClasses(tier: ProjectRecord["confidence_tier"]): string {
   if (tier === "HUMAN_VERIFIED") {
@@ -46,9 +71,101 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   const [verifiedABOnly, setVerifiedABOnly] = useState(false);
   const [costBasis, setCostBasis] = useState<CostBasisMode>("jan2027");
   const [dataMode, setDataMode] = useState<DataMode>("prod");
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [sortKey, setSortKey] = useState<SortKey>("project_id");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [page, setPage] = useState<number>(1);
+  const [showAllRows, setShowAllRows] = useState<boolean>(false);
+  const [role, setRole] = useState<UserRole>("Analyst");
+  const [hydrated, setHydrated] = useState(false);
+
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [activeProject, setActiveProject] = useState<ProjectRecord | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  // Hydrate initial filter/sort/pagination/view state from URL query params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sec = params.get("sector");
+    if (sec) setActiveSector(sec);
+    const reg = params.get("region");
+    if (reg) setSelectedRegion(reg);
+    const scopes = params.get("scope");
+    if (scopes) {
+      const valid = scopes
+        .split(",")
+        .filter((s): s is ScopeType => SCOPE_PILLS.includes(s as ScopeType));
+      setSelectedScopes(valid);
+    }
+    if (params.get("exclLand") === "1") setExcludeLandIdc(true);
+    if (params.get("abOnly") === "1") setVerifiedABOnly(true);
+    const basis = params.get("basis");
+    if (basis === "original" || basis === "jan2027") setCostBasis(basis);
+    const mode = params.get("mode");
+    if (mode === "qa" || mode === "prod") setDataMode(mode);
+    const view = params.get("view");
+    if (view === "table" || view === "map") setViewMode(view);
+    const sk = params.get("sort");
+    if (
+      sk === "project_id" ||
+      sk === "factor" ||
+      sk === "totalCr" ||
+      sk === "qty" ||
+      sk === "unitCr"
+    ) {
+      setSortKey(sk);
+    }
+    const sd = params.get("dir");
+    if (sd === "asc" || sd === "desc") setSortDir(sd);
+    const pg = Number.parseInt(params.get("page") ?? "", 10);
+    if (Number.isFinite(pg) && pg > 0) setPage(pg);
+    if (params.get("pageSize") === "all") setShowAllRows(true);
+    setHydrated(true);
+  }, []);
+
+  // Persist active state back to URL query string without page reload
+  useEffect(() => {
+    if (!hydrated) return;
+    const params = new URLSearchParams();
+    if (activeSector !== "ALL") params.set("sector", activeSector);
+    if (selectedRegion !== "ALL") params.set("region", selectedRegion);
+    if (selectedScopes.length > 0) params.set("scope", selectedScopes.join(","));
+    if (excludeLandIdc) params.set("exclLand", "1");
+    if (verifiedABOnly) params.set("abOnly", "1");
+    if (costBasis !== "jan2027") params.set("basis", costBasis);
+    if (dataMode !== "prod") params.set("mode", dataMode);
+    if (viewMode !== "table") params.set("view", viewMode);
+    if (sortKey !== "project_id") params.set("sort", sortKey);
+    if (sortDir !== "asc") params.set("dir", sortDir);
+    if (showAllRows) params.set("pageSize", "all");
+    else if (page > 1) params.set("page", String(page));
+
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [
+    hydrated,
+    activeSector,
+    selectedRegion,
+    selectedScopes,
+    excludeLandIdc,
+    verifiedABOnly,
+    costBasis,
+    dataMode,
+    viewMode,
+    sortKey,
+    sortDir,
+    page,
+    showAllRows,
+  ]);
+
+  // Enforce Viewer read-only stub capability (cannot enable QA mode)
+  const caps = ROLE_CAPABILITIES[role];
+  useEffect(() => {
+    if (!caps.canSwitchQaMode && dataMode === "qa") {
+      setDataMode("prod");
+    }
+  }, [caps.canSwitchQaMode, dataMode]);
 
   useEffect(() => {
     if (!filtersOpen) return;
@@ -65,9 +182,20 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   }, [filtersOpen]);
 
   const toggleScope = (scope: ScopeType) => {
+    setPage(1);
     setSelectedScopes((prev) =>
       prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope]
     );
+  };
+
+  const handleSort = (key: SortKey) => {
+    setPage(1);
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "project_id" ? "asc" : "desc");
+    }
   };
 
   const activeAdvancedCount =
@@ -106,6 +234,36 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
     selectedScopes,
     verifiedABOnly,
   ]);
+
+  const sortedProjects = useMemo(() => {
+    const arr = [...visibleProjects];
+    const dir = sortDir === "asc" ? 1 : -1;
+    arr.sort((a, b) => {
+      if (sortKey === "project_id") {
+        return a.project_id.localeCompare(b.project_id) * dir;
+      }
+      if (sortKey === "factor") {
+        return (a.escalation_factor - b.escalation_factor) * dir;
+      }
+      if (sortKey === "qty") {
+        return (a.primary_quantity - b.primary_quantity) * dir;
+      }
+      const da = getDisplayCost(a, costBasis, excludeLandIdc);
+      const db = getDisplayCost(b, costBasis, excludeLandIdc);
+      return sortKey === "totalCr"
+        ? (da.totalCr - db.totalCr) * dir
+        : (da.unitCr - db.unitCr) * dir;
+    });
+    return arr;
+  }, [visibleProjects, sortKey, sortDir, costBasis, excludeLandIdc]);
+
+  const totalPages = showAllRows
+    ? 1
+    : Math.max(1, Math.ceil(sortedProjects.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedProjects = showAllRows
+    ? sortedProjects
+    : sortedProjects.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const eligibleProjects = useMemo(() => {
     return visibleProjects.filter((p) => {
@@ -199,7 +357,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                   <button
                     key={sec.key}
                     type="button"
-                    onClick={() => setActiveSector(sec.key)}
+                    onClick={() => {
+                      setActiveSector(sec.key);
+                      setPage(1);
+                    }}
                     className={`whitespace-nowrap px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                       active
                         ? "border-[#38BDF8] text-[#38BDF8]"
@@ -219,7 +380,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                 </span>
                 <select
                   value={selectedRegion}
-                  onChange={(e) => setSelectedRegion(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedRegion(e.target.value);
+                    setPage(1);
+                  }}
                   className="rounded-md border border-[#334155] bg-[#111827] px-2.5 py-1 text-xs text-[#F1F5F9] focus:outline-none focus:border-[#38BDF8]"
                 >
                   <option value="ALL">All Regions</option>
@@ -252,15 +416,49 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
 
                 {filtersOpen && (
                   <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-lg bg-[#111827] border border-[#334155] p-4 z-40 space-y-3.5 shadow-xl shadow-black/50">
-                    {/* Dataset Mode */}
+                    {/* Role Guard Stub */}
                     <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                          Role Guard (Stub)
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[#FBBF24]">
+                          <ShieldAlert className="w-3 h-3" /> NON-PROD
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 rounded-md border border-[#334155] bg-[#0B0F17] p-0.5">
+                        {ROLES.map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setRole(r)}
+                            className={`py-1 rounded text-[11px] font-medium transition-colors ${
+                              role === r
+                                ? "bg-[#38BDF8]/20 text-[#38BDF8]"
+                                : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                            }`}
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-[10px] text-[#64748B] mt-1">
+                        {caps.description}
+                      </p>
+                    </div>
+
+                    {/* Dataset Mode */}
+                    <div className="pt-3 border-t border-[#243044]">
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2">
                         Dataset Mode
                       </div>
                       <div className="grid grid-cols-2 rounded-md border border-[#334155] bg-[#0B0F17] p-0.5">
                         <button
                           type="button"
-                          onClick={() => setDataMode("prod")}
+                          onClick={() => {
+                            setDataMode("prod");
+                            setPage(1);
+                          }}
                           className={`py-1.5 rounded text-[11px] font-mono-num font-medium transition-colors ${
                             dataMode === "prod"
                               ? "bg-[#34D399]/20 text-[#34D399]"
@@ -271,8 +469,12 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setDataMode("qa")}
-                          className={`py-1.5 rounded text-[11px] font-mono-num font-medium transition-colors ${
+                          disabled={!caps.canSwitchQaMode}
+                          onClick={() => {
+                            setDataMode("qa");
+                            setPage(1);
+                          }}
+                          className={`py-1.5 rounded text-[11px] font-mono-num font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                             dataMode === "qa"
                               ? "bg-[#FBBF24]/20 text-[#FCD34D]"
                               : "text-[#94A3B8] hover:text-[#F1F5F9]"
@@ -290,7 +492,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                         <input
                           type="checkbox"
                           checked={verifiedABOnly}
-                          onChange={(e) => setVerifiedABOnly(e.target.checked)}
+                          onChange={(e) => {
+                            setVerifiedABOnly(e.target.checked);
+                            setPage(1);
+                          }}
                           className="accent-[#38BDF8] w-4 h-4"
                         />
                       </label>
@@ -321,7 +526,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                         })}
                         <button
                           type="button"
-                          onClick={() => setExcludeLandIdc((prev) => !prev)}
+                          onClick={() => {
+                            setExcludeLandIdc((prev) => !prev);
+                            setPage(1);
+                          }}
                           className={`px-2.5 py-1 rounded text-[11px] border transition-colors ${
                             excludeLandIdc
                               ? "bg-[#38BDF8] text-[#0B0F17] border-[#38BDF8] font-medium"
@@ -341,6 +549,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                           setSelectedScopes([]);
                           setExcludeLandIdc(false);
                           setVerifiedABOnly(false);
+                          setPage(1);
                         }}
                         className="text-[11px] text-[#94A3B8] hover:text-[#F1F5F9] underline"
                       >
@@ -383,11 +592,12 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           <span className="font-semibold text-[#F1F5F9] mr-2">
             How to read this:
           </span>
-          Click any project to open its full 18-field dossier → switch to a Sector
-          tab for apples-to-apples rates → export the 13-sheet Excel workbook.
+          Click any project row or map pin to open its full 18-field dossier →
+          switch to a Sector tab for apples-to-apples rates → export the
+          13-sheet Excel workbook.
         </div>
 
-        {/* Expanded KPI Strip */}
+        {/* KPI Strip */}
         <KpiStrip
           activeSector={activeSector}
           activeUnit={activeUnit}
@@ -398,218 +608,357 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           excludeLandIdc={excludeLandIdc}
         />
 
-        {/* Project Benchmark Register (Desktop Table + Mobile Cards) */}
+        {/* Project Benchmark Register / Toggleable Corridor Map */}
         <section className="bg-[#111827] border border-[#243044] rounded-lg overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[#243044]">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
-              Project Benchmark Register ({visibleProjects.length})
-            </h2>
-            <span className="text-xs text-[#94A3B8]">
-              Tap or click any row for full dossier & component breakdown
-            </span>
-          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-[#243044]">
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
+                Project Benchmark Register ({sortedProjects.length})
+              </h2>
+              <span className="text-[11px] text-[#94A3B8]">
+                Active filters, sort & pagination are saved in the URL
+              </span>
+            </div>
 
-          {/* Mobile Card List (< md) */}
-          <div className="md:hidden divide-y divide-[#243044]">
-            {visibleProjects.length === 0 ? (
-              <div className="px-4 py-10 text-center text-xs text-[#94A3B8]">
-                No records match the current filters.
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-md border border-[#334155] bg-[#0B0F17] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("table")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                    viewMode === "table"
+                      ? "bg-[#2563EB] text-white"
+                      : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                  }`}
+                >
+                  <Table2 className="w-3.5 h-3.5" />
+                  Table
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("map")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                    viewMode === "map"
+                      ? "bg-[#2563EB] text-white"
+                      : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                  }`}
+                >
+                  <MapIcon className="w-3.5 h-3.5" />
+                  Corridor Map
+                </button>
               </div>
-            ) : (
-              visibleProjects.map((p) => {
-                const display = getDisplayCost(p, costBasis, excludeLandIdc);
-                const amber =
-                  p.reliability_grade === "D" || p.verified_by_reviewer === 0;
-                return (
-                  <button
-                    key={p.project_id}
-                    type="button"
-                    onClick={() => setActiveProject(p)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors ${
-                      amber
-                        ? "bg-[#78350F]/15 active:bg-[#78350F]/25"
-                        : "active:bg-[#161F2E]"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <span className="font-mono-num text-[11px] font-semibold text-[#38BDF8]">
-                            {p.project_id}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold border ${tierBadgeClasses(
-                              p.confidence_tier
-                            )}`}
-                          >
-                            {p.reliability_grade} · {p.confidence_tier}
-                          </span>
-                        </div>
-                        <div className="text-sm font-medium text-[#F1F5F9] leading-snug">
-                          {p.project_name}
-                        </div>
-                        <div className="text-[11px] text-[#94A3B8] mt-0.5">
-                          {p.category} · {p.region} · {p.project_stage}
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-1" />
-                    </div>
-                    <div className="mt-3 grid grid-cols-3 gap-2 pt-2.5 border-t border-[#243044]/70">
-                      <div>
-                        <div className="text-[10px] uppercase text-[#64748B]">
-                          Total (₹ Cr)
-                        </div>
-                        <div className="font-mono-num text-xs text-[#F1F5F9] font-medium">
-                          {formatInrCr(display.totalCr)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase text-[#64748B]">
-                          Qty ({p.index_type})
-                        </div>
-                        <div className="font-mono-num text-xs text-[#CBD5E1]">
-                          {formatNumber(p.primary_quantity)}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase text-[#64748B]">
-                          Unit Rate
-                        </div>
-                        <div className="font-mono-num text-xs text-[#38BDF8] font-semibold">
-                          {formatInrCr(display.unitCr)}
-                        </div>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })
-            )}
+            </div>
           </div>
 
-          {/* Desktop Wide Table (>= md) */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
-              <thead className="bg-[#161F2E] border-b border-[#243044]">
-                <tr>
-                  <th className="text-left px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Project ID
-                  </th>
-                  <th className="text-left px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Project Name
-                  </th>
-                  <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Category
-                  </th>
-                  <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Region
-                  </th>
-                  <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Scope
-                  </th>
-                  <th className="text-center px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Index
-                  </th>
-                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Factor
-                  </th>
-                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    {costBasis === "jan2027"
-                      ? "Apr 2026 Cost (₹ Cr)"
-                      : "Reported Cost (₹ Cr)"}
-                  </th>
-                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Qty
-                  </th>
-                  <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Unit Rate (₹ Cr/u)
-                  </th>
-                  <th className="text-center px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
-                    Grade / Confidence
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1E293B]">
-                {visibleProjects.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={11}
-                      className="px-4 py-12 text-center text-xs text-[#94A3B8]"
-                    >
-                      No records match the current filters.
-                    </td>
-                  </tr>
+          {viewMode === "map" ? (
+            <CorridorMap
+              projects={sortedProjects}
+              costBasis={costBasis}
+              excludeLandIdc={excludeLandIdc}
+              onSelectProject={setActiveProject}
+            />
+          ) : (
+            <>
+              {/* Mobile Card List (< md) */}
+              <div className="md:hidden divide-y divide-[#243044]">
+                {pagedProjects.length === 0 ? (
+                  <div className="px-4 py-10 text-center text-xs text-[#94A3B8]">
+                    No records match the current filters.
+                  </div>
                 ) : (
-                  visibleProjects.map((p) => {
+                  pagedProjects.map((p) => {
+                    const display = getDisplayCost(p, costBasis, excludeLandIdc);
                     const amber =
                       p.reliability_grade === "D" || p.verified_by_reviewer === 0;
-                    const display = getDisplayCost(p, costBasis, excludeLandIdc);
                     return (
-                      <tr
+                      <button
                         key={p.project_id}
+                        type="button"
                         onClick={() => setActiveProject(p)}
-                        className={`cursor-pointer transition-colors ${
+                        className={`w-full text-left px-4 py-3.5 transition-colors ${
                           amber
-                            ? "bg-[#78350F]/15 hover:bg-[#78350F]/25"
-                            : "bg-transparent hover:bg-[#161F2E]"
+                            ? "bg-[#78350F]/15 active:bg-[#78350F]/25"
+                            : "active:bg-[#161F2E]"
                         }`}
                       >
-                        <td className="px-4 py-3 font-mono-num font-semibold text-[#38BDF8] whitespace-nowrap">
-                          {p.project_id}
-                        </td>
-                        <td className="px-4 py-3 text-[#F1F5F9] min-w-[260px]">
-                          <div className="font-medium leading-snug">
-                            {p.project_name}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                              <span className="font-mono-num text-[11px] font-semibold text-[#38BDF8]">
+                                {p.project_id}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-mono-num font-semibold border ${tierBadgeClasses(
+                                  p.confidence_tier
+                                )}`}
+                              >
+                                {p.reliability_grade} · {p.confidence_tier}
+                              </span>
+                            </div>
+                            <div className="text-sm font-medium text-[#F1F5F9] leading-snug">
+                              {p.project_name}
+                            </div>
+                            <div className="text-[11px] text-[#94A3B8] mt-0.5">
+                              {p.category} · {p.region} · {p.verification_stage}
+                            </div>
                           </div>
-                          <div className="text-[11px] text-[#94A3B8] mt-0.5">
-                            {p.city}, {p.state} · {p.project_stage}
+                          <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0 mt-1" />
+                        </div>
+                        <div className="mt-3 grid grid-cols-3 gap-2 pt-2.5 border-t border-[#243044]/70">
+                          <div>
+                            <div className="text-[10px] uppercase text-[#64748B]">
+                              Total (₹ Cr)
+                            </div>
+                            <div className="font-mono-num text-xs text-[#F1F5F9] font-medium">
+                              {formatInrCr(display.totalCr)}
+                            </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-3 text-[#CBD5E1] whitespace-nowrap">
-                          <div>{p.category}</div>
-                          <div className="text-[11px] text-[#94A3B8]">
-                            {p.benchmark_unit}
+                          <div>
+                            <div className="text-[10px] uppercase text-[#64748B]">
+                              Qty ({p.index_type})
+                            </div>
+                            <div className="font-mono-num text-xs text-[#CBD5E1]">
+                              {formatNumber(p.primary_quantity)}
+                            </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-3 text-[#F1F5F9] whitespace-nowrap">
-                          {p.region}
-                        </td>
-                        <td className="px-3 py-3 text-[#94A3B8] whitespace-nowrap">
-                          {p.scope_type}
-                        </td>
-                        <td className="px-3 py-3 text-center font-mono-num text-[#94A3B8] whitespace-nowrap">
-                          <div className="text-[#E2E8F0]">{p.index_type}</div>
-                          <div className="text-[10px]">
-                            {p.price_level_date}
+                          <div className="text-right">
+                            <div className="text-[10px] uppercase text-[#64748B]">
+                              Unit Rate
+                            </div>
+                            <div className="font-mono-num text-xs text-[#34D399] font-semibold">
+                              {formatInrCr(display.unitCr)}
+                            </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono-num text-[#CBD5E1] whitespace-nowrap">
-                          {formatFactor(p.escalation_factor)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono-num font-medium text-[#F1F5F9] whitespace-nowrap">
-                          {formatInrCr(display.totalCr)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono-num text-[#94A3B8] whitespace-nowrap">
-                          {formatNumber(p.primary_quantity)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono-num font-semibold text-[#34D399] whitespace-nowrap">
-                          {formatInrCr(display.unitCr)}
-                        </td>
-                        <td className="px-4 py-3 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono-num font-semibold border ${tierBadgeClasses(
-                              p.confidence_tier
-                            )}`}
-                          >
-                            {p.reliability_grade} · {p.confidence_tier}
-                          </span>
-                        </td>
-                      </tr>
+                        </div>
+                      </button>
                     );
                   })
                 )}
-              </tbody>
-            </table>
-          </div>
+              </div>
+
+              {/* Desktop Sortable Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="bg-[#161F2E] border-b border-[#243044]">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        <button
+                          type="button"
+                          onClick={() => handleSort("project_id")}
+                          className="inline-flex items-center gap-1 hover:text-[#F1F5F9]"
+                        >
+                          Project ID
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="text-left px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        Project Name
+                      </th>
+                      <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        Category
+                      </th>
+                      <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        Region
+                      </th>
+                      <th className="text-left px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        Stage
+                      </th>
+                      <th className="text-center px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        Index
+                      </th>
+                      <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        <button
+                          type="button"
+                          onClick={() => handleSort("factor")}
+                          className="inline-flex items-center gap-1 hover:text-[#F1F5F9]"
+                        >
+                          Factor
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        <button
+                          type="button"
+                          onClick={() => handleSort("totalCr")}
+                          className="inline-flex items-center gap-1 hover:text-[#F1F5F9]"
+                        >
+                          {costBasis === "jan2027"
+                            ? "Apr 2026 Cost"
+                            : "Reported Cost"}
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        <button
+                          type="button"
+                          onClick={() => handleSort("qty")}
+                          className="inline-flex items-center gap-1 hover:text-[#F1F5F9]"
+                        >
+                          Qty
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="text-right px-3 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        <button
+                          type="button"
+                          onClick={() => handleSort("unitCr")}
+                          className="inline-flex items-center gap-1 hover:text-[#F1F5F9]"
+                        >
+                          Unit Rate
+                          <ArrowUpDown className="w-3 h-3" />
+                        </button>
+                      </th>
+                      <th className="text-center px-4 py-3 font-semibold text-[#94A3B8] uppercase text-[10px] tracking-wider">
+                        Grade / Confidence
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1E293B]">
+                    {pagedProjects.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={11}
+                          className="px-4 py-12 text-center text-xs text-[#94A3B8]"
+                        >
+                          No records match the current filters.
+                        </td>
+                      </tr>
+                    ) : (
+                      pagedProjects.map((p) => {
+                        const amber =
+                          p.reliability_grade === "D" ||
+                          p.verified_by_reviewer === 0;
+                        const display = getDisplayCost(
+                          p,
+                          costBasis,
+                          excludeLandIdc
+                        );
+                        return (
+                          <tr
+                            key={p.project_id}
+                            onClick={() => setActiveProject(p)}
+                            className={`cursor-pointer transition-colors ${
+                              amber
+                                ? "bg-[#78350F]/15 hover:bg-[#78350F]/25"
+                                : "bg-transparent hover:bg-[#161F2E]"
+                            }`}
+                          >
+                            <td className="px-4 py-3 font-mono-num font-semibold text-[#38BDF8] whitespace-nowrap">
+                              {p.project_id}
+                            </td>
+                            <td className="px-4 py-3 text-[#F1F5F9] min-w-[260px]">
+                              <div className="font-medium leading-snug">
+                                {p.project_name}
+                              </div>
+                              <div className="text-[11px] text-[#94A3B8] mt-0.5">
+                                {p.city}, {p.state} · {p.project_stage}
+                              </div>
+                            </td>
+                            <td className="px-3 py-3 text-[#CBD5E1] whitespace-nowrap">
+                              <div>{p.category}</div>
+                              <div className="text-[11px] text-[#94A3B8]">
+                                {p.benchmark_unit}
+                              </div>
+                            </td>
+                            <td className="px-3 py-3 text-[#F1F5F9] whitespace-nowrap">
+                              {p.region}
+                            </td>
+                            <td className="px-3 py-3 text-[#94A3B8] whitespace-nowrap">
+                              {p.verification_stage}
+                            </td>
+                            <td className="px-3 py-3 text-center font-mono-num text-[#94A3B8] whitespace-nowrap">
+                              <div className="text-[#E2E8F0]">
+                                {p.index_type}
+                              </div>
+                              <div className="text-[10px]">
+                                {p.price_level_date}
+                              </div>
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono-num text-[#CBD5E1] whitespace-nowrap">
+                              {formatFactor(p.escalation_factor)}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono-num font-medium text-[#F1F5F9] whitespace-nowrap">
+                              {formatInrCr(display.totalCr)}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono-num text-[#94A3B8] whitespace-nowrap">
+                              {formatNumber(p.primary_quantity)}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono-num font-semibold text-[#34D399] whitespace-nowrap">
+                              {formatInrCr(display.unitCr)}
+                            </td>
+                            <td className="px-4 py-3 text-center whitespace-nowrap">
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded text-[10px] font-mono-num font-semibold border ${tierBadgeClasses(
+                                  p.confidence_tier
+                                )}`}
+                              >
+                                {p.reliability_grade} · {p.confidence_tier}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Bar */}
+              {sortedProjects.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-t border-[#243044] bg-[#0B0F17] text-[11px] text-[#94A3B8]">
+                  <span className="font-mono-num">
+                    Showing{" "}
+                    {showAllRows
+                      ? `1–${sortedProjects.length}`
+                      : `${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(
+                          safePage * PAGE_SIZE,
+                          sortedProjects.length
+                        )}`}{" "}
+                    of {sortedProjects.length} · Sorted by {sortKey} ({sortDir})
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAllRows((prev) => !prev);
+                        setPage(1);
+                      }}
+                      className="px-2 py-1 rounded border border-[#334155] bg-[#111827] text-[#F1F5F9] hover:border-[#38BDF8]"
+                    >
+                      {showAllRows ? `Paginate (${PAGE_SIZE}/pg)` : "Show All"}
+                    </button>
+                    {!showAllRows && totalPages > 1 && (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          className="p-1 rounded border border-[#334155] bg-[#111827] disabled:opacity-40 hover:border-[#38BDF8]"
+                          aria-label="Previous page"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-mono-num px-2">
+                          {safePage} / {totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() =>
+                            setPage((p) => Math.min(totalPages, p + 1))
+                          }
+                          className="p-1 rounded border border-[#334155] bg-[#111827] disabled:opacity-40 hover:border-[#38BDF8]"
+                          aria-label="Next page"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </section>
 
         {/* Regional Range Chart */}
@@ -642,7 +991,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           </span>
           <span className="font-mono-num text-[#94A3B8]">
             {payload.projects.length} total records · {payload.indices.length}{" "}
-            index entries
+            index entries · Role: {role} (stub)
           </span>
         </footer>
       </main>

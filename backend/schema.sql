@@ -110,6 +110,23 @@ CREATE TABLE IF NOT EXISTS projects (
     -- Source Governance & Flags (Field 18)
     reliability_grade             TEXT NOT NULL CHECK (reliability_grade IN ('A', 'B', 'C', 'D')),
     verified_by_reviewer          INTEGER NOT NULL DEFAULT 0 CHECK (verified_by_reviewer IN (0, 1)),
+    verification_stage            TEXT NOT NULL DEFAULT 'Unverified' CHECK (verification_stage IN (
+                                      'Unverified',
+                                      'Source Checked',
+                                      'Rate Checked',
+                                      'Scope Checked',
+                                      'Approved',
+                                      'Published'
+                                  )),
+    parent_project_id             TEXT REFERENCES projects (project_id),
+    revision_of_id                TEXT REFERENCES projects (project_id),
+    lat                           REAL CHECK (lat IS NULL OR (lat >= -90.0 AND lat <= 90.0)),
+    lon                           REAL CHECK (lon IS NULL OR (lon >= -180.0 AND lon <= 180.0)),
+    location_precision            TEXT CHECK (location_precision IS NULL OR location_precision IN (
+                                      'exact',
+                                      'corridor',
+                                      'city_centroid'
+                                  )),
     is_dummy                      INTEGER NOT NULL DEFAULT 0 CHECK (is_dummy IN (0, 1)),
     source_id                     TEXT NOT NULL,
     ingested_at                   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
