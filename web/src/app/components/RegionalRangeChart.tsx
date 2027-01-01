@@ -11,6 +11,7 @@ interface RegionalRangeChartProps {
   costBasis: CostBasisMode;
   excludeLandIdc: boolean;
   onSelectProject: (p: ProjectRecord) => void;
+  onSelectRegion?: (region: string) => void;
 }
 
 export function RegionalRangeChart({
@@ -20,6 +21,7 @@ export function RegionalRangeChart({
   costBasis,
   excludeLandIdc,
   onSelectProject,
+  onSelectRegion,
 }: RegionalRangeChartProps) {
   const [hovered, setHovered] = useState<{
     project: ProjectRecord;
@@ -167,7 +169,7 @@ export function RegionalRangeChart({
                     rx={4}
                   />
 
-                  {/* Region label */}
+                  {/* Region label (click to drill down) */}
                   <text
                     x={leftPad - 14}
                     y={y + 4}
@@ -175,6 +177,10 @@ export function RegionalRangeChart({
                     fill="#F1F5F9"
                     fontSize={12}
                     fontWeight={600}
+                    className={onSelectRegion && stats.n > 0 ? "cursor-pointer hover:fill-[#38BDF8]" : undefined}
+                    onClick={() => {
+                      if (onSelectRegion && stats.n > 0) onSelectRegion(reg);
+                    }}
                   >
                     {reg}
                   </text>
@@ -267,16 +273,22 @@ export function RegionalRangeChart({
                     );
                   })}
 
-                  {/* Sample size & median readout */}
+                  {/* Sample size & median readout (amber badge for n < 3) */}
                   <text
                     x={svgWidth - rightPad + 14}
                     y={y + 4}
-                    fill={stats.n > 0 ? "#E2E8F0" : "#64748B"}
+                    fill={
+                      stats.n === 0
+                        ? "#64748B"
+                        : stats.n < 3
+                          ? "#FBBF24"
+                          : "#E2E8F0"
+                    }
                     fontSize={11.5}
                     className="font-mono-num"
                   >
                     {stats.n > 0
-                      ? `n=${stats.n} · ${formatInrCr(stats.median)}`
+                      ? `n=${stats.n}${stats.n < 3 ? "!" : ""} · ${formatInrCr(stats.median)}`
                       : "n=0"}
                   </text>
                 </g>

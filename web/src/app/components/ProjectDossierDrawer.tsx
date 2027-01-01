@@ -1,6 +1,7 @@
 "use client";
 
-import { X, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { X, ExternalLink, ArrowUpRight } from "lucide-react";
 import type { CostBasisMode, ProjectRecord } from "@/types/database";
 import { formatFactor, formatInrCr, formatNumber } from "@/lib/format";
 
@@ -8,6 +9,7 @@ interface ProjectDossierDrawerProps {
   project: ProjectRecord | null;
   costBasis: CostBasisMode;
   onClose: () => void;
+  onSelectProjectId?: (projectId: string) => void;
 }
 
 const COMPONENT_COLORS: Record<string, string> = {
@@ -33,11 +35,26 @@ export function ProjectDossierDrawer({
   project,
   costBasis,
   onClose,
+  onSelectProjectId,
 }: ProjectDossierDrawerProps) {
   if (!project) return null;
 
   const isAmber =
     project.reliability_grade === "D" || project.verified_by_reviewer === 0;
+  const scopeText = `${project.scope_inclusions} ${project.scope_exclusions} ${project.physical_dimensions_notes ?? ""}`.toLowerCase();
+  const hasComp = (cat: string) =>
+    project.components.some((c) => c.component_category === cat);
+  const scopeMatrix: Array<{ label: string; state: "INCL" | "EXCL" | "CHECK" }> = [
+    { label: "Civil", state: hasComp("Civil") ? "INCL" : "CHECK" },
+    { label: "E&M", state: hasComp("E&M") ? "INCL" : "CHECK" },
+    { label: "Track", state: hasComp("Trackwork") ? "INCL" : "CHECK" },
+    { label: "S&T", state: hasComp("S&T") ? "INCL" : "CHECK" },
+    { label: "Land", state: project.includes_land_acquisition === 1 ? "INCL" : "EXCL" },
+    { label: "Utility", state: project.includes_utility_shifting === 1 ? "INCL" : "EXCL" },
+    { label: "GST", state: project.includes_taxes_gst === 1 ? "INCL" : "EXCL" },
+    { label: "IDC", state: project.includes_idc === 1 ? "INCL" : "EXCL" },
+    { label: "O&M", state: scopeText.includes("o&m") ? "CHECK" : "EXCL" },
+  ];
   const totalComp = project.components.reduce(
     (s, c) =>
       s +
@@ -227,14 +244,55 @@ export function ProjectDossierDrawer({
                 </dd>
               </div>
               {(project.parent_project_id || project.revision_of_id) && (
-                <div className="sm:col-span-2">
-                  <dt className="text-[#94A3B8]">Lineage</dt>
-                  <dd className="font-mono-num text-[#E2E8F0] mt-0.5">
-                    Parent: {project.parent_project_id ?? "—"} · Revision of:{" "}
-                    {project.revision_of_id ?? "—"}
-                  </dd>
+                <div className="sm:col-span-2 flex flex-wrap gap-3">
+                  <dt className="text-[#94A3B8] w-full">Lineage</dt>
+                  {project.parent_project_id && (
+                    <dd className="font-mono-num text-[#E2E8F0]">
+                      Parent:{" "}
+                      {onSelectProjectId ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSelectProjectId(project.parent_project_id!)
+                          }
+                          className="text-[#38BDF8] hover:underline"
+                        >
+                          {project.parent_project_id}
+                        </button>
+                      ) : (
+                        project.parent_project_id
+                      )}
+                    </dd>
+                  )}
+                  {project.revision_of_id && (
+                    <dd className="font-mono-num text-[#E2E8F0]">
+                      Revision of:{" "}
+                      {onSelectProjectId ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSelectProjectId(project.revision_of_id!)
+                          }
+                          className="text-[#38BDF8] hover:underline"
+                        >
+                          {project.revision_of_id}
+                        </button>
+                      ) : (
+                        project.revision_of_id
+                      )}
+                    </dd>
+                  )}
                 </div>
               )}
+              <div className="sm:col-span-2 pt-1">
+                <Link
+                  href={`/projects/${encodeURIComponent(project.project_id)}`}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#38BDF8] hover:underline"
+                >
+                  Open shareable page (/projects/{project.project_id})
+                  <ArrowUpRight className="w-3 h-3" />
+                </Link>
+              </div>
               <div className="sm:col-span-2 pt-2 border-t border-[#243044]">
                 <dt className="text-[#94A3B8]">Project Description & Scope</dt>
                 <dd className="text-[#E2E8F0] mt-1 leading-relaxed">
@@ -441,24 +499,29 @@ export function ProjectDossierDrawer({
                   </div>
                 </div>
               </div>
-              <div className="p-3.5 flex flex-wrap gap-2">
-                {[
-                  ["Land Acq.", project.includes_land_acquisition],
-                  ["Utility Shift", project.includes_utility_shifting],
-                  ["Taxes/GST", project.includes_taxes_gst],
-                  ["IDC", project.includes_idc],
-                ].map(([label, flag]) => (
-                  <span
-                    key={label as string}
-                    className={`px-2 py-0.5 rounded text-[11px] font-mono-num border ${
-                      flag === 1
-                        ? "bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/40"
-                        : "bg-[#111827] text-[#64748B] border-[#243044]"
-                    }`}
-                  >
-                    {label}: {flag === 1 ? "INCL" : "EXCL"}
-                  </span>
-                ))}
+              <div className="p-3.5">
+                <div className="text-[10px] uppercase tracking-wider text-[#94A3B8] font-semibold mb-2">
+                  Scope Matrix (9 Core Categories)
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-9 gap-1.5">
+                  {scopeMatrix.map((s) => (
+                    <div
+                      key={s.label}
+                      className={`rounded px-1.5 py-1.5 text-center border ${
+                        s.state === "INCL"
+                          ? "bg-[#064E3B]/35 text-[#34D399] border-[#34D399]/40"
+                          : s.state === "CHECK"
+                            ? "bg-[#78350F]/35 text-[#FCD34D] border-[#FBBF24]/40"
+                            : "bg-[#111827] text-[#64748B] border-[#243044]"
+                      }`}
+                    >
+                      <div className="text-[10px] font-medium">{s.label}</div>
+                      <div className="font-mono-num text-[9px] font-semibold">
+                        {s.state}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </section>

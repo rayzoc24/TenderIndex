@@ -116,8 +116,11 @@ export function KpiStrip({
     {
       label: `Sample Size (${activeSector})`,
       value: `n=${stats.n}`,
-      sub: `${basisLabel} · ${scopeNote}`,
-      tone: "emerald" as const,
+      sub:
+        stats.n > 0 && stats.n < 3
+          ? `⚠ Small sample (n<3) · ${basisLabel}`
+          : `${basisLabel} · ${scopeNote}`,
+      tone: stats.n > 0 && stats.n < 3 ? ("amber" as const) : ("emerald" as const),
     },
     {
       label: "Min Unit Cost",

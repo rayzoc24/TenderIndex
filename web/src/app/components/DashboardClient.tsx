@@ -12,6 +12,8 @@ import {
   Map as MapIcon,
   Table2,
   ShieldAlert,
+  Search,
+  X,
 } from "lucide-react";
 import type {
   CostBasisMode,
@@ -32,6 +34,7 @@ import {
 import { ROLE_CAPABILITIES, ROLES, type UserRole } from "@/lib/auth";
 import { KpiStrip } from "./KpiStrip";
 import { RegionalRangeChart } from "./RegionalRangeChart";
+import { RateTrendChart } from "./RateTrendChart";
 import { BidSanityCalc } from "./BidSanityCalc";
 import { ProjectDossierDrawer } from "./ProjectDossierDrawer";
 
@@ -67,6 +70,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   const [activeSector, setActiveSector] = useState<string>("ALL");
   const [selectedRegion, setSelectedRegion] = useState<string>("ALL");
   const [selectedScopes, setSelectedScopes] = useState<ScopeType[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [excludeLandIdc, setExcludeLandIdc] = useState(false);
   const [verifiedABOnly, setVerifiedABOnly] = useState(false);
   const [costBasis, setCostBasis] = useState<CostBasisMode>("jan2027");
@@ -120,8 +124,17 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
     const pg = Number.parseInt(params.get("page") ?? "", 10);
     if (Number.isFinite(pg) && pg > 0) setPage(pg);
     if (params.get("pageSize") === "all") setShowAllRows(true);
+    const qParam = params.get("q");
+    if (qParam) setSearchQuery(qParam);
+    const projParam = params.get("project");
+    if (projParam) {
+      const match = payload.projects.find(
+        (p) => p.project_id === projParam.toUpperCase()
+      );
+      if (match) setActiveProject(match);
+    }
     setHydrated(true);
-  }, []);
+  }, [payload.projects]);
 
   // Persist active state back to URL query string without page reload
   useEffect(() => {
@@ -139,6 +152,8 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
     if (sortDir !== "asc") params.set("dir", sortDir);
     if (showAllRows) params.set("pageSize", "all");
     else if (page > 1) params.set("page", String(page));
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (activeProject) params.set("project", activeProject.project_id);
 
     const qs = params.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
@@ -157,6 +172,8 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
     sortDir,
     page,
     showAllRows,
+    searchQuery,
+    activeProject,
   ]);
 
   // Enforce Viewer read-only stub capability (cannot enable QA mode)
@@ -206,7 +223,26 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   const activeSectorMeta = SECTORS.find((s) => s.key === activeSector);
   const activeUnit = activeSectorMeta?.unit ?? null;
 
+  const hasAnyFilter =
+    activeSector !== "ALL" ||
+    selectedRegion !== "ALL" ||
+    selectedScopes.length > 0 ||
+    excludeLandIdc ||
+    verifiedABOnly ||
+    searchQuery.trim().length > 0;
+
+  const clearAllFilters = () => {
+    setActiveSector("ALL");
+    setSelectedRegion("ALL");
+    setSelectedScopes([]);
+    setExcludeLandIdc(false);
+    setVerifiedABOnly(false);
+    setSearchQuery("");
+    setPage(1);
+  };
+
   const visibleProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return payload.projects.filter((p) => {
       if (dataMode === "prod" && p.is_dummy === 1) return false;
       if (activeSector !== "ALL" && p.category !== activeSector) return false;
@@ -224,6 +260,21 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           return false;
         }
       }
+      if (q) {
+        const hay = [
+          p.project_id,
+          p.project_name,
+          p.client_agency,
+          p.executing_agency,
+          p.construction_methodology ?? "",
+          p.city,
+          p.state,
+          p.sub_category,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
   }, [
@@ -233,6 +284,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
     selectedRegion,
     selectedScopes,
     verifiedABOnly,
+    searchQuery,
   ]);
 
   const sortedProjects = useMemo(() => {
@@ -616,11 +668,36 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                 Project Benchmark Register ({sortedProjects.length})
               </h2>
               <span className="text-[11px] text-[#94A3B8]">
-                Active filters, sort & pagination are saved in the URL
+                Active filters, search, sort & shareable ?project=&lt;id&gt; sync to URL
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search project, agency, city, method…"
+                  className="w-56 sm:w-64 rounded-md border border-[#334155] bg-[#0B0F17] pl-8 pr-3 py-1 text-xs text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none focus:border-[#38BDF8]"
+                />
+              </div>
+
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#334155] bg-[#161F2E] text-[11px] text-[#F1F5F9] hover:border-[#FBBF24] hover:text-[#FBBF24]"
+                >
+                  <X className="w-3 h-3" />
+                  Clear
+                </button>
+              )}
+
               <div className="inline-flex rounded-md border border-[#334155] bg-[#0B0F17] p-0.5">
                 <button
                   type="button"
@@ -961,7 +1038,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           )}
         </section>
 
-        {/* Regional Range Chart */}
+        {/* Regional Range Chart (click any region label to drill down) */}
         <RegionalRangeChart
           eligibleProjects={eligibleProjects}
           activeSector={activeSector}
@@ -969,6 +1046,19 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
           costBasis={costBasis}
           excludeLandIdc={excludeLandIdc}
           onSelectProject={setActiveProject}
+          onSelectRegion={(reg) => {
+            setSelectedRegion((prev) => (prev === reg ? "ALL" : reg));
+            setPage(1);
+          }}
+        />
+
+        {/* Year-Wise Normalized Rate Trend View */}
+        <RateTrendChart
+          eligibleProjects={eligibleProjects}
+          activeSector={activeSector}
+          activeUnit={activeUnit}
+          costBasis={costBasis}
+          excludeLandIdc={excludeLandIdc}
         />
 
         {/* Collapsible Bid Sanity Check Calculator */}
@@ -1000,6 +1090,10 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
         project={activeProject}
         costBasis={costBasis}
         onClose={() => setActiveProject(null)}
+        onSelectProjectId={(pid) => {
+          const target = payload.projects.find((p) => p.project_id === pid);
+          if (target) setActiveProject(target);
+        }}
       />
     </div>
   );
