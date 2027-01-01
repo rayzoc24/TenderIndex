@@ -99,15 +99,11 @@ export default function CorridorMap({
       attributionControl: true,
     });
 
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-      {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
-        subdomains: "abcd",
-        maxZoom: 18,
-      }
-    ).addTo(map);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    }).addTo(map);
 
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -266,7 +262,7 @@ export default function CorridorMap({
 
       <div
         ref={containerRef}
-        className="w-full h-[460px] border-t border-[#243044] bg-[#0B0F17] z-0"
+        className="tenderindex-map w-full h-[460px] border-t border-[#243044] bg-[#0B0F17] z-0"
       />
     </div>
   );
