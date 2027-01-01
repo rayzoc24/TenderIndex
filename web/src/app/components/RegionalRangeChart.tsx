@@ -70,7 +70,7 @@ export function RegionalRangeChart({
             {activeSector === "ALL"
               ? "Typical middle 50% range (P25–P75) by region — select a single Sector tab for apples-to-apples comparison."
               : `${activeSector} unit costs in ${activeUnit ?? "₹ Cr/unit"} · Typical middle 50% range (${
-                  costBasis === "jan2027" ? "Normalized Jan 2027" : "Original Reported"
+                  costBasis === "jan2027" ? "Normalized Apr 2026" : "Original Reported"
                 })`}
           </p>
         </div>

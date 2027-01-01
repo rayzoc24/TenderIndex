@@ -15,6 +15,11 @@ export type RegionType =
   | "North-East";
 
 export type ReliabilityGrade = "A" | "B" | "C" | "D";
+export type ConfidenceTier =
+  | "HUMAN_VERIFIED"
+  | "AUTO_VERIFIED"
+  | "NEEDS_REVIEW"
+  | "QUARANTINED";
 export type ScopeType = "Civil Only" | "Civil + E&M" | "Full Turnkey" | "Other";
 export type CostBasisMode = "jan2027" | "original";
 export type DataMode = "qa" | "prod";
@@ -94,6 +99,9 @@ export interface ProjectRecord {
   issuing_agency: string;
   source_url: string | null;
   page_table_ref: string | null;
+
+  confidence_tier: ConfidenceTier;
+  verification_warnings: string[];
 
   components: ComponentBreakdown[];
 }

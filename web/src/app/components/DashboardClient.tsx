@@ -32,8 +32,8 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
   const [excludeLandIdc, setExcludeLandIdc] = useState(false);
   const [verifiedABOnly, setVerifiedABOnly] = useState(false);
   const [costBasis, setCostBasis] = useState<CostBasisMode>("jan2027");
-  // Default to QA while only dummy seed records exist in data/infra_costs.db
-  const [dataMode, setDataMode] = useState<DataMode>("qa");
+  // Default to PROD now that 23 verified real records are promoted into data/infra_costs.db
+  const [dataMode, setDataMode] = useState<DataMode>("prod");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [activeProject, setActiveProject] = useState<ProjectRecord | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -133,7 +133,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                   TenderIndex
                 </h1>
                 <p className="text-[11px] text-[#475569] mt-0.5 leading-none">
-                  India Infrastructure Cost Benchmarking · Base Jan 2027 (WPI / CPWD)
+                  Normalized to April 2026 (Latest Official Base 2011-12 WPI)
                 </p>
               </div>
             </div>
@@ -160,7 +160,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                       : "text-[#475569] hover:text-[#0F172A]"
                   }`}
                 >
-                  Normalized Jan 2027
+                  Normalized Apr 2026
                 </button>
               </div>
 
@@ -423,7 +423,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                   </th>
                   <th className="text-right px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
                     {costBasis === "jan2027"
-                      ? "Jan 2027 Cost (₹ Cr)"
+                      ? "Apr 2026 Cost (₹ Cr)"
                       : "Reported Cost (₹ Cr)"}
                   </th>
                   <th className="text-right px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
@@ -433,7 +433,7 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                     Unit Rate (₹ Cr/u)
                   </th>
                   <th className="text-center px-3 py-2 font-semibold text-[#475569] uppercase text-[10px] tracking-wider">
-                    Grade
+                    Grade / Confidence
                   </th>
                 </tr>
               </thead>
@@ -504,16 +504,19 @@ export function DashboardClient({ payload }: { payload: DashboardPayload }) {
                           {formatInrCr(display.unitCr)}
                         </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-block px-1.5 py-0.5 text-[11px] font-mono-num font-semibold border ${
-                              amber
-                                ? "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]"
-                                : "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
-                            }`}
-                          >
-                            {p.reliability_grade}
-                            {p.verified_by_reviewer === 1 ? "✓" : "!"}
-                          </span>
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <span
+                              className={`inline-block px-1.5 py-0.5 text-[10px] font-mono-num font-semibold border ${
+                                p.confidence_tier === "HUMAN_VERIFIED"
+                                  ? "bg-[#0F172A] text-white border-[#0F172A]"
+                                  : p.confidence_tier === "AUTO_VERIFIED"
+                                    ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
+                                    : "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]"
+                              }`}
+                            >
+                              {p.reliability_grade} · {p.confidence_tier}
+                            </span>
+                          </div>
                         </td>
                       </tr>
                     );

@@ -75,6 +75,17 @@ export function ProjectDossierDrawer({
                 Grade {project.reliability_grade} ·{" "}
                 {project.verified_by_reviewer === 1 ? "Verified" : "Unverified"}
               </span>
+              <span
+                className={`font-mono-num text-[11px] font-semibold px-1.5 py-0.5 border ${
+                  project.confidence_tier === "HUMAN_VERIFIED"
+                    ? "bg-[#0F172A] text-white border-[#0F172A]"
+                    : project.confidence_tier === "AUTO_VERIFIED"
+                      ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
+                      : "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]"
+                }`}
+              >
+                {project.confidence_tier}
+              </span>
               {project.is_dummy === 1 && (
                 <span className="font-mono-num text-[11px] font-medium px-1.5 py-0.5 bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
                   SYNTHETIC / DUMMY
@@ -104,7 +115,7 @@ export function ProjectDossierDrawer({
           {/* Cost Summary Grid (Fields 7-10 + Normalization) */}
           <section>
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
-              Cost Summary & Jan 2027 Normalization (₹ Crore)
+              Cost Summary & April 2026 Normalization (₹ Crore)
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E2E8F0] border border-[#E2E8F0]">
               {[
@@ -122,7 +133,9 @@ export function ProjectDossierDrawer({
                 ],
                 ["Escalation Factor", formatFactor(project.escalation_factor)],
                 [
-                  "Norm Jan 2027",
+                  project.is_dummy === 1
+                    ? "Norm Jan 2027 (Dummy)"
+                    : "Norm Apr 2026",
                   formatInrCr(project.normalized_jan2027_cost_cr),
                 ],
               ].map(([label, val]) => (
@@ -146,10 +159,11 @@ export function ProjectDossierDrawer({
               <span className="font-mono-num">
                 {formatNumber(project.original_index_value)}
               </span>{" "}
-              → Jan 2027 Index{" "}
+              → Anchor Index{" "}
               <span className="font-mono-num">
                 {formatNumber(project.jan2027_index_value)}
               </span>
+              {project.is_dummy === 1 ? " (2027-01 dummy)" : " (2026-04 WPI)"}
             </p>
           </section>
 
@@ -213,7 +227,9 @@ export function ProjectDossierDrawer({
                 </div>
               </div>
               <div>
-                <div className="text-[#475569]">Unit Cost (Jan 2027)</div>
+                <div className="text-[#475569]">
+                  Unit Cost ({project.is_dummy === 1 ? "Jan 2027" : "Apr 2026"})
+                </div>
                 <div className="font-mono-num font-semibold text-[#0F172A]">
                   {formatInrCr(project.unit_cost_jan2027)}
                 </div>
@@ -252,7 +268,7 @@ export function ProjectDossierDrawer({
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                 Component Breakdown (
-                {costBasis === "jan2027" ? "Jan 2027 Normalized" : "Original"})
+                {costBasis === "jan2027" ? "Normalized Apr 2026" : "Original"})
               </h3>
               <span className="font-mono-num text-[11px] text-[#475569]">
                 Sum: {formatInrCr(totalComp)} Cr

@@ -3,20 +3,25 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type {
   ComponentBreakdown,
+  ConfidenceTier,
   CostIndexRow,
   DashboardPayload,
   ProjectRecord,
 } from "@/types/database";
 
-export function resolveDbPath(): string {
+function resolveDataFile(filename: string): string {
   const candidates = [
-    path.resolve(process.cwd(), "..", "data", "infra_costs.db"),
-    path.resolve(process.cwd(), "data", "infra_costs.db"),
+    path.resolve(process.cwd(), "..", "data", filename),
+    path.resolve(process.cwd(), "data", filename),
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
   }
   return candidates[0];
+}
+
+export function resolveDbPath(): string {
+  return resolveDataFile("infra_costs.db");
 }
 
 export function resolveExcelPath(): string {
@@ -39,6 +44,46 @@ export function resolveExcelPath(): string {
   return candidates[0];
 }
 
+interface VerificationReportEntry {
+  project_id: string;
+  confidence_tier: ConfidenceTier;
+  warnings?: string[];
+}
+
+function loadVerificationMap(): Map<string, VerificationReportEntry> {
+  const reportPath = resolveDataFile("verification_report.json");
+  const map = new Map<string, VerificationReportEntry>();
+  if (!fs.existsSync(reportPath)) return map;
+  try {
+    const entries = JSON.parse(
+      fs.readFileSync(reportPath, "utf-8")
+    ) as VerificationReportEntry[];
+    for (const e of entries) {
+      map.set(e.project_id, e);
+    }
+  } catch {
+    // Ignore malformed report and fall back deterministically
+  }
+  return map;
+}
+
+function loadAutoPromotedIds(): Set<string> {
+  const auditPath = resolveDataFile("promotion_audit.json");
+  const set = new Set<string>();
+  if (!fs.existsSync(auditPath)) return set;
+  try {
+    const audit = JSON.parse(fs.readFileSync(auditPath, "utf-8")) as {
+      promoted_ids?: string[];
+    };
+    for (const id of audit.promoted_ids ?? []) {
+      set.add(id);
+    }
+  } catch {
+    // Ignore malformed audit file
+  }
+  return set;
+}
+
 export function loadDashboardData(): DashboardPayload {
   const dbPath = resolveDbPath();
   if (!fs.existsSync(dbPath)) {
@@ -49,6 +94,9 @@ export function loadDashboardData(): DashboardPayload {
       dbPath,
     };
   }
+
+  const verifyMap = loadVerificationMap();
+  const autoPromotedIds = loadAutoPromotedIds();
 
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
@@ -65,7 +113,10 @@ export function loadDashboardData(): DashboardPayload {
         ORDER BY p.category, p.project_id
         `
       )
-      .all() as unknown as Omit<ProjectRecord, "components">[];
+      .all() as unknown as Omit<
+      ProjectRecord,
+      "components" | "confidence_tier" | "verification_warnings"
+    >[];
 
     const componentRows = db
       .prepare(
@@ -95,10 +146,26 @@ export function loadDashboardData(): DashboardPayload {
       byProject.set(plainComp.project_id, list);
     }
 
-    const projects: ProjectRecord[] = projectRows.map((p) => ({
-      ...p,
-      components: byProject.get(p.project_id) ?? [],
-    }));
+    const projects: ProjectRecord[] = projectRows.map((p) => {
+      const rep = verifyMap.get(p.project_id);
+      let tier: ConfidenceTier = "NEEDS_REVIEW";
+      if (p.is_dummy === 1 || p.reliability_grade === "D") {
+        tier = "QUARANTINED";
+      } else if (rep?.confidence_tier) {
+        tier = rep.confidence_tier;
+      } else if (p.verified_by_reviewer === 1) {
+        tier = autoPromotedIds.has(p.project_id)
+          ? "AUTO_VERIFIED"
+          : "HUMAN_VERIFIED";
+      }
+
+      return {
+        ...p,
+        confidence_tier: tier,
+        verification_warnings: rep?.warnings ? [...rep.warnings] : [],
+        components: byProject.get(p.project_id) ?? [],
+      };
+    });
 
     const indices: CostIndexRow[] = indexRows.map((r) => ({ ...r }));
 

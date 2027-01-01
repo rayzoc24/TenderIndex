@@ -210,13 +210,23 @@ def is_amber_project(p: dict[str, Any]) -> bool:
     return p["reliability_grade"] == "D" or int(p["verified_by_reviewer"] or 0) == 0
 
 
-def build_workbook(db_path: Path, output_path: Path, mode: str = "qa") -> None:
+def build_workbook(
+    db_path: Path,
+    output_path: Path,
+    mode: str = "qa",
+    target_period: str = "2026-04",
+) -> None:
     data = load_data(db_path, mode)
     projects = data["projects"]
     components = data["components"]
     indices = data["indices"]
     sources = data["sources"]
     view_name = data["view_name"]
+    period_label = (
+        "April 2026 (Latest Official Base 2011-12 WPI)"
+        if target_period == "2026-04"
+        else target_period
+    )
 
     wb = Workbook()
     # Create all 13 sheets in exact SPEC.md Section 9 order
@@ -321,7 +331,7 @@ def build_workbook(db_path: Path, output_path: Path, mode: str = "qa") -> None:
     add_title_banner(
         ws_master,
         "INDIA INFRASTRUCTURE COST BENCHMARKING — MASTER PROJECT REGISTER",
-        f"Base Price Level: Jan 2027 | Generated: {generated_ts} | Mode: {mode_label} | Amber rows = Grade D or Unverified",
+        f"Real Rows Normalized to: {period_label} | Generated: {generated_ts} | Mode: {mode_label} | Amber rows = Grade D or Unverified",
         len(master_headers),
     )
     style_header_row(ws_master, 4, master_headers)
@@ -900,8 +910,8 @@ def build_workbook(db_path: Path, output_path: Path, mode: str = "qa") -> None:
     ws_norm = sheets["Jan 2027 Cost Normalisation"]
     add_title_banner(
         ws_norm,
-        "JAN 2027 COST NORMALISATION ENGINE (WPI & CPWD INDICES)",
-        "Uses universal INDEX/MATCH lookup via helper key (IndexType|YYYY-MM) for compatibility with Excel 2010–365 & LibreOffice Calc.",
+        "COST NORMALISATION ENGINE (WPI & CPWD INDICES)",
+        f"Real rows normalized to {period_label}; dummy rows retained on 2027-01 placeholder. Uses INDEX/MATCH (zero XLOOKUP #NAME? risk).",
         13,
     )
 
@@ -973,7 +983,7 @@ def build_workbook(db_path: Path, output_path: Path, mode: str = "qa") -> None:
             f"='Master Project Register'!S{mr}",
             f"='Master Project Register'!R{mr}",
             f'=INDEX($D${norm_idx_start}:$D${norm_idx_end},MATCH(C{r}&"|"&D{r},$A${norm_idx_start}:$A${norm_idx_end},0))',
-            f'=INDEX($D${norm_idx_start}:$D${norm_idx_end},MATCH(C{r}&"|2027-01",$A${norm_idx_start}:$A${norm_idx_end},0))',
+            f'=INDEX($D${norm_idx_start}:$D${norm_idx_end},MATCH(C{r}&"|"&IF(\'Master Project Register\'!AP{mr}="Yes","2027-01","{target_period}"),$A${norm_idx_start}:$A${norm_idx_end},0))',
             f"=IFERROR(G{r}/F{r},0)",
             f"=E{r}*H{r}",
             f"='Master Project Register'!Z{mr}",
@@ -1109,8 +1119,13 @@ def main() -> int:
         default="qa",
         help="'qa' uses v_qa_benchmark_projects (tests Sheet 10 with verified dummy data); 'prod' uses v_benchmark_projects.",
     )
+    parser.add_argument(
+        "--target-period",
+        default="2026-04",
+        help="Target normalization anchor YYYY-MM present in cost_indices (default: 2026-04, latest direct Base 2011-12 WPI).",
+    )
     args = parser.parse_args()
-    build_workbook(args.db, args.output, mode=args.mode)
+    build_workbook(args.db, args.output, mode=args.mode, target_period=args.target_period)
     return 0
 
 

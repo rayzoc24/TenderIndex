@@ -1,0 +1,78 @@
+{
+  "promoted_at": "2027-01-01T18:06:44.826282+00:00",
+  "staging_db": "data\\infra_costs_staging.db",
+  "prod_db": "data\\infra_costs.db",
+  "mark_verified": true,
+  "promoted_count": 23,
+  "promoted_ids": [
+    "TI-HYD-HP-012",
+    "TI-HYD-HP-015",
+    "TI-HYD-JK-009",
+    "TI-HYD-JK-011",
+    "TI-HYD-JK-013",
+    "TI-HYD-JK-014",
+    "TI-HYD-SK-010",
+    "TI-MET-AGR-011",
+    "TI-MET-BLR-003",
+    "TI-MET-BLR-004",
+    "TI-MET-CHN-005",
+    "TI-MET-DEL-006",
+    "TI-MET-KNP-010",
+    "TI-MET-LKO-008",
+    "TI-MET-MUM-009",
+    "TI-MET-PNQ-001",
+    "TI-MET-PNQ-007",
+    "TI-MET-THN-002",
+    "TI-TUN-ARP-015",
+    "TI-TUN-HP-014",
+    "TI-TUN-JKL-012",
+    "TI-TUN-UKD-013",
+    "TI-WTR-MMR-001"
+  ],
+  "skipped_count": 7,
+  "skipped": [
+    {
+      "project_id": "TI-WTR-BOM-002",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-WTR-BOM-003",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-WTR-BOM-004",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-WTR-BOM-005",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-WTR-BOM-006",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-WTR-BOM-007",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    },
+    {
+      "project_id": "TI-WTR-BOM-008",
+      "grade": "C",
+      "tier": "NEEDS_REVIEW",
+      "reason": "grade_C"
+    }
+  ],
+  "foreign_key_check": []
+}

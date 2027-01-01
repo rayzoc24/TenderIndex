@@ -23,7 +23,7 @@ export function KpiStrip({
   excludeLandIdc,
 }: KpiStripProps) {
   const basisLabel =
-    costBasis === "jan2027" ? "Jan 2027 Normalized" : "Original Reported";
+    costBasis === "jan2027" ? "April 2026 Normalized" : "Original Reported";
 
   if (activeSector === "ALL") {
     const gradeABVerified = eligibleProjects.filter(
@@ -69,7 +69,7 @@ export function KpiStrip({
       {
         label: "Avg Escalation Factor",
         value: formatFactor(avgFactor),
-        sub: "To Jan 2027 base level",
+        sub: "To Apr 2026 (Base 2011-12)",
         accent: false,
       },
     ];
