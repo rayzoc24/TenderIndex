@@ -18,6 +18,9 @@ npm-debug.log*
 .env.*
 !.env.example
 
+# Local DB backups from drill script
+backups/
+
 # OS / editor artifacts
 .DS_Store
 Thumbs.db

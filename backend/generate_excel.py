@@ -118,6 +118,19 @@ def load_data(db_path: Path, mode: str) -> dict[str, Any]:
                 "SELECT * FROM sources ORDER BY reliability_grade, source_id"
             ).fetchall()
         ]
+        has_bids = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bid_submissions'"
+        ).fetchone()
+        bids = (
+            [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM bid_submissions ORDER BY project_id, bid_rank, bid_id"
+                ).fetchall()
+            ]
+            if has_bids
+            else []
+        )
         view_name = "v_qa_benchmark_projects" if mode == "qa" else "v_benchmark_projects"
         eligible_ids = {
             r["project_id"]
@@ -131,6 +144,7 @@ def load_data(db_path: Path, mode: str) -> dict[str, Any]:
         "components": components,
         "indices": indices,
         "sources": sources,
+        "bids": bids,
         "eligible_ids": eligible_ids,
         "view_name": view_name,
     }
@@ -221,6 +235,7 @@ def build_workbook(
     components = data["components"]
     indices = data["indices"]
     sources = data["sources"]
+    bids = data["bids"]
     view_name = data["view_name"]
     period_label = (
         "April 2026 (Latest Official Base 2011-12 WPI)"
@@ -244,6 +259,7 @@ def build_workbook(
         "Jan 2027 Cost Normalisation",
         "Source Register & References",
         "Methodology & Assumptions",
+        "L1 Bid Intelligence",
     ]
     ws_master = wb.active
     ws_master.title = sheet_names[0]
@@ -1098,6 +1114,96 @@ def build_workbook(
     ws_meth.column_dimensions["A"].width = 28
     ws_meth.column_dimensions["B"].width = 96
     ws_meth.freeze_panes = "A5"
+
+    # ------------------------------------------------------------------
+    # SHEET 14: L1 Bid Intelligence (optional bid_submissions; never fabricated)
+    # ------------------------------------------------------------------
+    ws_bids = sheets["L1 Bid Intelligence"]
+    bid_headers = [
+        "Project ID",
+        "Project Name",
+        "Category",
+        "Bid Rank",
+        "Bidder Name",
+        "Quoted Cost (₹ Cr)",
+        "% Diff vs Est.",
+        "Bid Status",
+        "Bid Date",
+        "Awarded Anchor (₹ Cr)",
+        "Source URL",
+    ]
+    add_title_banner(
+        ws_bids,
+        "COMPETITIVE BID INTELLIGENCE (L1 / L2 / L3 SUBMISSIONS)",
+        f"TenderIndex Workbook | Generated: {generated_ts} | awarded_value_cr remains the normalization anchor; bids display 'Not recorded' when absent.",
+        len(bid_headers),
+    )
+    style_header_row(ws_bids, 4, bid_headers)
+
+    bids_by_proj: dict[str, list[dict[str, Any]]] = {}
+    for b in bids:
+        bids_by_proj.setdefault(b["project_id"], []).append(b)
+
+    bid_row_idx = 5
+    for idx, p in enumerate(projects):
+        p_bids = bids_by_proj.get(p["project_id"], [])
+        amber = is_amber_project(p)
+        if not p_bids:
+            vals = [
+                p["project_id"],
+                p["project_name"],
+                p["category"],
+                "Not recorded",
+                "Not recorded",
+                None,
+                None,
+                "Not recorded",
+                "Not recorded",
+                p.get("awarded_value_cr"),
+                "Not recorded",
+            ]
+            for c_idx, val in enumerate(vals, start=1):
+                ws_bids.cell(row=bid_row_idx, column=c_idx, value=val)
+            apply_row_style(ws_bids, bid_row_idx, len(bid_headers), is_amber=amber, is_zebra=(idx % 2 == 1))
+            ws_bids.cell(row=bid_row_idx, column=4).alignment = ALIGN_CENTER
+            ws_bids.cell(row=bid_row_idx, column=8).alignment = ALIGN_CENTER
+            ws_bids.cell(row=bid_row_idx, column=9).alignment = ALIGN_CENTER
+            ws_bids.cell(row=bid_row_idx, column=10).number_format = FMT_INR_CR
+            ws_bids.cell(row=bid_row_idx, column=10).alignment = ALIGN_RIGHT
+            bid_row_idx += 1
+        else:
+            for b in p_bids:
+                pct_val = (b["pct_diff_vs_est"] / 100.0) if b.get("pct_diff_vs_est") is not None else None
+                vals = [
+                    p["project_id"],
+                    p["project_name"],
+                    p["category"],
+                    b["bid_rank"],
+                    b["bidder_name"],
+                    b["quoted_cost_cr"],
+                    pct_val,
+                    b["bid_status"],
+                    b.get("bid_date") or "Not recorded",
+                    p.get("awarded_value_cr"),
+                    b.get("source_url") or "",
+                ]
+                for c_idx, val in enumerate(vals, start=1):
+                    ws_bids.cell(row=bid_row_idx, column=c_idx, value=val)
+                apply_row_style(ws_bids, bid_row_idx, len(bid_headers), is_amber=amber, is_zebra=(idx % 2 == 1))
+                ws_bids.cell(row=bid_row_idx, column=4).alignment = ALIGN_CENTER
+                ws_bids.cell(row=bid_row_idx, column=6).number_format = FMT_INR_CR
+                ws_bids.cell(row=bid_row_idx, column=6).alignment = ALIGN_RIGHT
+                ws_bids.cell(row=bid_row_idx, column=7).number_format = FMT_PCT
+                ws_bids.cell(row=bid_row_idx, column=7).alignment = ALIGN_RIGHT
+                ws_bids.cell(row=bid_row_idx, column=8).alignment = ALIGN_CENTER
+                ws_bids.cell(row=bid_row_idx, column=9).alignment = ALIGN_CENTER
+                ws_bids.cell(row=bid_row_idx, column=10).number_format = FMT_INR_CR
+                ws_bids.cell(row=bid_row_idx, column=10).alignment = ALIGN_RIGHT
+                bid_row_idx += 1
+
+    ws_bids.freeze_panes = "B5"
+    ws_bids.auto_filter.ref = f"A4:{get_column_letter(len(bid_headers))}{max(bid_row_idx - 1, 4)}"
+    auto_fit_columns(ws_bids, min_width=13, max_width=40)
 
     # Save workbook
     output_path.parent.mkdir(parents=True, exist_ok=True)

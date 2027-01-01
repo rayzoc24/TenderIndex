@@ -85,6 +85,18 @@ class ComponentBreakdownInput(BaseModel):
     quantity: Optional[float] = Field(default=None, gt=0)
 
 
+class BidSubmissionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    bid_rank: Literal["L1", "L2", "L3", "L4", "L5", "Other"]
+    bidder_name: str = Field(..., min_length=1)
+    quoted_cost_cr: float = Field(..., gt=0)
+    pct_diff_vs_est: Optional[float] = None
+    bid_status: Literal["Awarded", "Qualified", "Rejected", "Withdrawn", "Pending"]
+    bid_date: Optional[str] = None
+    source_url: Optional[str] = None
+
+
 class ProjectRecordInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -154,6 +166,9 @@ class ProjectRecordInput(BaseModel):
 
     # Component breakdown (Fields 13-14)
     components: list[ComponentBreakdownInput] = Field(..., min_length=1)
+
+    # Optional competitive bid intelligence (never replaces awarded_value_cr anchor)
+    bids: list[BidSubmissionInput] = Field(default_factory=list)
 
     @field_validator("project_id")
     @classmethod

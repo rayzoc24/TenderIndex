@@ -302,6 +302,83 @@ export function ProjectDossierDrawer({
             </dl>
           </section>
 
+          {/* Bid Intelligence (L1 / L2 / L3) */}
+          <section>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">
+              Bid Intelligence (L1 / L2 / L3)
+            </h3>
+            {project.bids && project.bids.length > 0 ? (
+              <div className="rounded-md border border-[#243044] overflow-x-auto bg-[#0B0F17]">
+                <table className="w-full text-[11px]">
+                  <thead className="bg-[#161F2E] border-b border-[#243044]">
+                    <tr>
+                      <th className="text-left px-3 py-2 font-semibold text-[#94A3B8]">
+                        Rank
+                      </th>
+                      <th className="text-left px-3 py-2 font-semibold text-[#94A3B8]">
+                        Bidder
+                      </th>
+                      <th className="text-right px-3 py-2 font-semibold text-[#94A3B8]">
+                        Quoted (₹ Cr)
+                      </th>
+                      <th className="text-right px-3 py-2 font-semibold text-[#94A3B8]">
+                        vs Est.
+                      </th>
+                      <th className="text-left px-3 py-2 font-semibold text-[#94A3B8]">
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#243044]">
+                    {project.bids.map((b) => (
+                      <tr key={b.bid_id}>
+                        <td className="px-3 py-2 font-mono-num font-semibold text-[#38BDF8]">
+                          {b.bid_rank}
+                        </td>
+                        <td className="px-3 py-2 text-[#F1F5F9]">
+                          {b.source_url ? (
+                            <a
+                              href={b.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:underline text-[#38BDF8]"
+                            >
+                              {b.bidder_name}
+                            </a>
+                          ) : (
+                            b.bidder_name
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono-num text-[#F1F5F9]">
+                          {formatInrCr(b.quoted_cost_cr)}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono-num text-[#94A3B8]">
+                          {b.pct_diff_vs_est !== null
+                            ? `${b.pct_diff_vs_est > 0 ? "+" : ""}${b.pct_diff_vs_est.toFixed(1)}%`
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-2 text-[#E2E8F0]">
+                          {b.bid_status}
+                          {b.bid_date ? (
+                            <span className="ml-1.5 text-[10px] font-mono-num text-[#64748B]">
+                              {b.bid_date}
+                            </span>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="rounded-md border border-[#243044] bg-[#0B0F17] px-4 py-2.5 text-[11px] text-[#94A3B8]">
+                Not recorded — competitive L1/L2/L3 quotes are never fabricated.{" "}
+                <span className="text-[#CBD5E1]">awarded_value_cr</span> remains
+                the normalization anchor.
+              </div>
+            )}
+          </section>
+
           {/* Physical Quantities */}
           <section>
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] mb-2.5">

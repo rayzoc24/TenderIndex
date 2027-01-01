@@ -167,6 +167,22 @@ CREATE INDEX IF NOT EXISTS idx_projects_governance ON projects (reliability_grad
 CREATE INDEX IF NOT EXISTS idx_projects_index_period ON projects (index_type, price_level_date);
 CREATE INDEX IF NOT EXISTS idx_components_project ON component_breakdowns (project_id);
 
+-- 5. Competitive Bid Submissions (L1/L2/L3 Bid Intelligence — optional; never replaces awarded_value_cr anchor)
+CREATE TABLE IF NOT EXISTS bid_submissions (
+    bid_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id        TEXT NOT NULL,
+    bid_rank          TEXT NOT NULL CHECK (bid_rank IN ('L1', 'L2', 'L3', 'L4', 'L5', 'Other')),
+    bidder_name       TEXT NOT NULL,
+    quoted_cost_cr    REAL NOT NULL CHECK (quoted_cost_cr > 0),
+    pct_diff_vs_est   REAL,
+    bid_status        TEXT NOT NULL CHECK (bid_status IN ('Awarded', 'Qualified', 'Rejected', 'Withdrawn', 'Pending')),
+    bid_date          TEXT,
+    source_url        TEXT,
+    UNIQUE (project_id, bid_rank, bidder_name),
+    FOREIGN KEY (project_id) REFERENCES projects (project_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_bids_project ON bid_submissions (project_id, bid_rank);
+
 -- Strict Production Benchmark View (SPEC.md Section 8):
 -- Excludes Grade D, unverified records, and dummy records.
 CREATE VIEW IF NOT EXISTS v_benchmark_projects AS

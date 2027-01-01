@@ -70,12 +70,29 @@ def main() -> int:
                 "SELECT index_type, year_month, index_value, source_ref FROM cost_indices ORDER BY index_type, year_month"
             ).fetchall()
         ]
+        has_bids_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bid_submissions'"
+        ).fetchone()
+        bid_rows = (
+            [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM bid_submissions ORDER BY project_id, bid_rank, bid_id"
+                ).fetchall()
+            ]
+            if has_bids_table
+            else []
+        )
     finally:
         conn.close()
 
     by_project: dict[str, list[dict]] = {}
     for c in comp_rows:
         by_project.setdefault(c["project_id"], []).append(c)
+
+    bids_by_project: dict[str, list[dict]] = {}
+    for b in bid_rows:
+        bids_by_project.setdefault(b["project_id"], []).append(b)
 
     projects = []
     for p in proj_rows:
@@ -93,6 +110,7 @@ def main() -> int:
         p["confidence_tier"] = tier
         p["verification_warnings"] = list(rep.get("warnings", [])) if rep else []
         p["components"] = by_project.get(pid, [])
+        p["bids"] = bids_by_project.get(pid, [])
         projects.append(p)
 
     payload = {

@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import type {
+  BidSubmission,
   ComponentBreakdown,
   ConfidenceTier,
   CostIndexRow,
@@ -171,12 +172,33 @@ function loadFromSqlite(dbPath: string): DashboardPayload | null {
       )
       .all() as unknown as CostIndexRow[];
 
+    const hasBidsTable = db
+      .prepare(
+        `SELECT 1 FROM sqlite_master WHERE type='table' AND name='bid_submissions'`
+      )
+      .get();
+    const bidRows = hasBidsTable
+      ? (db
+          .prepare(
+            `SELECT * FROM bid_submissions ORDER BY project_id, bid_rank, bid_id`
+          )
+          .all() as unknown as BidSubmission[])
+      : [];
+
     const byProject = new Map<string, ComponentBreakdown[]>();
     for (const c of componentRows) {
       const plainComp: ComponentBreakdown = { ...c };
       const list = byProject.get(plainComp.project_id) ?? [];
       list.push(plainComp);
       byProject.set(plainComp.project_id, list);
+    }
+
+    const bidsByProject = new Map<string, BidSubmission[]>();
+    for (const b of bidRows) {
+      const plainBid: BidSubmission = { ...b };
+      const list = bidsByProject.get(plainBid.project_id) ?? [];
+      list.push(plainBid);
+      bidsByProject.set(plainBid.project_id, list);
     }
 
     const projects: ProjectRecord[] = projectRows.map((p) => {
@@ -197,6 +219,7 @@ function loadFromSqlite(dbPath: string): DashboardPayload | null {
         confidence_tier: tier,
         verification_warnings: rep?.warnings ? [...rep.warnings] : [],
         components: byProject.get(p.project_id) ?? [],
+        bids: bidsByProject.get(p.project_id) ?? [],
       };
     });
 

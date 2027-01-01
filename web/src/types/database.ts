@@ -44,6 +44,18 @@ export interface ComponentBreakdown {
   quantity: number | null;
 }
 
+export interface BidSubmission {
+  bid_id: number;
+  project_id: string;
+  bid_rank: "L1" | "L2" | "L3" | "L4" | "L5" | "Other";
+  bidder_name: string;
+  quoted_cost_cr: number;
+  pct_diff_vs_est: number | null;
+  bid_status: "Awarded" | "Qualified" | "Rejected" | "Withdrawn" | "Pending";
+  bid_date: string | null;
+  source_url: string | null;
+}
+
 export interface ProjectRecord {
   project_id: string;
   project_name: string;
@@ -118,6 +130,7 @@ export interface ProjectRecord {
   verification_warnings: string[];
 
   components: ComponentBreakdown[];
+  bids?: BidSubmission[];
 }
 
 export interface CostIndexRow {

@@ -400,6 +400,32 @@ def ingest(
                             comp.quantity,
                         ),
                     )
+
+                if p.bids:
+                    conn.execute(
+                        "DELETE FROM bid_submissions WHERE project_id = ?",
+                        (p.project_id,),
+                    )
+                    for bid in p.bids:
+                        conn.execute(
+                            """
+                            INSERT INTO bid_submissions (
+                                project_id, bid_rank, bidder_name, quoted_cost_cr,
+                                pct_diff_vs_est, bid_status, bid_date, source_url
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                p.project_id,
+                                bid.bid_rank,
+                                bid.bidder_name,
+                                bid.quoted_cost_cr,
+                                bid.pct_diff_vs_est,
+                                bid.bid_status,
+                                bid.bid_date,
+                                bid.source_url,
+                            ),
+                        )
     finally:
         conn.close()
 
