@@ -1,6 +1,5 @@
 import path from "node:path";
 import fs from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import type {
   ComponentBreakdown,
   ConfidenceTier,
@@ -24,8 +23,25 @@ export function resolveDbPath(): string {
   return resolveDataFile("infra_costs.db");
 }
 
+export function resolveSnapshotPath(): string {
+  const candidates = [
+    path.resolve(process.cwd(), "public", "data", "snapshot.json"),
+    path.resolve(process.cwd(), "web", "public", "data", "snapshot.json"),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return candidates[0];
+}
+
 export function resolveExcelPath(): string {
   const candidates = [
+    path.resolve(
+      process.cwd(),
+      "public",
+      "exports",
+      "India_Infra_Cost_Benchmarks_Jan2027.xlsx"
+    ),
     path.resolve(
       process.cwd(),
       "..",
@@ -51,18 +67,23 @@ interface VerificationReportEntry {
 }
 
 function loadVerificationMap(): Map<string, VerificationReportEntry> {
-  const reportPath = resolveDataFile("verification_report.json");
   const map = new Map<string, VerificationReportEntry>();
-  if (!fs.existsSync(reportPath)) return map;
-  try {
-    const entries = JSON.parse(
-      fs.readFileSync(reportPath, "utf-8")
-    ) as VerificationReportEntry[];
-    for (const e of entries) {
-      map.set(e.project_id, e);
+  for (const filename of [
+    "verification_report.json",
+    "verification_report_batch3.json",
+  ]) {
+    const reportPath = resolveDataFile(filename);
+    if (!fs.existsSync(reportPath)) continue;
+    try {
+      const entries = JSON.parse(
+        fs.readFileSync(reportPath, "utf-8")
+      ) as VerificationReportEntry[];
+      for (const e of entries) {
+        map.set(e.project_id, e);
+      }
+    } catch {
+      // Ignore malformed report and fall back deterministically
     }
-  } catch {
-    // Ignore malformed report and fall back deterministically
   }
   return map;
 }
@@ -84,21 +105,33 @@ function loadAutoPromotedIds(): Set<string> {
   return set;
 }
 
-export function loadDashboardData(): DashboardPayload {
-  const dbPath = resolveDbPath();
-  if (!fs.existsSync(dbPath)) {
-    return {
-      projects: [],
-      indices: [],
-      generatedAt: new Date().toISOString(),
-      dbPath,
-    };
+function loadFromSnapshot(): DashboardPayload | null {
+  const snapPath = resolveSnapshotPath();
+  if (!fs.existsSync(snapPath)) return null;
+  try {
+    const raw = fs.readFileSync(snapPath, "utf-8");
+    return JSON.parse(raw) as DashboardPayload;
+  } catch {
+    return null;
   }
+}
+
+function loadFromSqlite(dbPath: string): DashboardPayload | null {
+  // Dynamically require node:sqlite so Node 20/22 runtimes without it cleanly fall back to snapshot.json
+  let DatabaseSyncCtor: typeof import("node:sqlite").DatabaseSync | null = null;
+  try {
+    const mod = require("node:sqlite") as typeof import("node:sqlite");
+    DatabaseSyncCtor = mod.DatabaseSync;
+  } catch {
+    return null;
+  }
+
+  if (!DatabaseSyncCtor || !fs.existsSync(dbPath)) return null;
 
   const verifyMap = loadVerificationMap();
   const autoPromotedIds = loadAutoPromotedIds();
 
-  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const db = new DatabaseSyncCtor(dbPath, { readOnly: true });
   try {
     const projectRows = db
       .prepare(
@@ -175,7 +208,27 @@ export function loadDashboardData(): DashboardPayload {
       generatedAt: new Date().toISOString(),
       dbPath,
     };
+  } catch {
+    return null;
   } finally {
     db.close();
   }
+}
+
+export function loadDashboardData(): DashboardPayload {
+  // Prefer live read-only SQLite when available (local dev / VPS);
+  // gracefully fall back to the verified JSON snapshot on Vercel / Node 20–22.
+  const dbPath = resolveDbPath();
+  const fromDb = loadFromSqlite(dbPath);
+  if (fromDb) return fromDb;
+
+  const fromSnap = loadFromSnapshot();
+  if (fromSnap) return fromSnap;
+
+  return {
+    projects: [],
+    indices: [],
+    generatedAt: new Date().toISOString(),
+    dbPath,
+  };
 }
